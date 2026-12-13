@@ -10,6 +10,8 @@ Lis INTENT.md avant tout travail.
 
 Squelette `create-next-app` (`src/app/page.tsx` est la page par défaut) et architecture en 3 couches avec un exemple vide par couche, sans fonctionnalité. Le produit à construire est décrit dans `INTENT.md` : c'est la source de vérité des exigences tant qu'il n'existe pas de specs (CDC/TAD/CDR/ADR). Lis-le avant toute proposition.
 
+Le découpage en lots validé, avec ses critères d'acceptation et sa table de décisions (D-xx), est dans `lots.md`. Les lots se livrent dans l'ordre.
+
 Résumé de `INTENT.md` :
 - Suivi de prospects mono-utilisateur, données personnelles (nom, prénom, date de naissance, mails, téléphones), workflow de cycle de vie, conformité RGPD.
 - Chaque date de contact crée un événement interne ; un contact ne peut pas être clôturé sans date de prochain contact.
