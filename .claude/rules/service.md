@@ -13,7 +13,7 @@ paths:
 
 ## Comment vérifier
 
-- Chaque fichier `src/service/*.ts` (hors tests) a son `*.test.ts` à côté.
+- Chaque fichier `src/service/*.ts` (hors tests et `index.ts`, qui ne fait que brancher les dépôts) a son `*.test.ts` à côté.
 - `pnpm test` passe.
 - Dans la PR, le test de chaque règle est présent dans le même commit que le code, ou dans un commit antérieur. Sur demande, montre la sortie de `pnpm test` en échec avant l'implémentation.
 - `pnpm lint` passe : `layerRule` refuse tout import de la présentation depuis le service.

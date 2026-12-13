@@ -36,10 +36,10 @@ J'ouvre la liste des prospects, je clique sur « Ajouter » et je saisis un nom 
 
 Critères d'acceptation :
 
-- [ ] Étant donné une liste vide, quand j'ajoute « Martin Claire », alors la liste affiche « Martin Claire ».
-- [ ] Étant donné un prospect enregistré, quand je redémarre l'app, alors il est toujours dans la liste.
-- [ ] Étant donné le formulaire d'ajout, quand je l'envoie sans nom, alors un message indique que le nom est obligatoire et rien n'est enregistré.
-- [ ] Étant donné l'app sur une base SQLite locale, quand je configure une base managée (variable d'environnement), alors seuls `src/data/` et la configuration changent.
+- [x] Étant donné une liste vide, quand j'ajoute « Martin Claire », alors la liste affiche « Martin Claire ».
+- [x] Étant donné un prospect enregistré, quand je redémarre l'app, alors il est toujours dans la liste.
+- [x] Étant donné le formulaire d'ajout, quand je l'envoie sans nom, alors un message indique que le nom est obligatoire et rien n'est enregistré.
+- [x] Étant donné l'app sur une base SQLite locale, quand je configure une base managée (variable d'environnement), alors seuls `src/data/` et la configuration changent.
 
 ## Lot 2 · Se connecter avec le mot de passe unique
 

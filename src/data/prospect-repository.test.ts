@@ -1,0 +1,106 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Client } from "@libsql/client";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  DEFAULT_DATABASE_URL,
+  migrate,
+  openDatabase,
+  readDatabaseConfig,
+} from "./database";
+import {
+  createInMemoryProspectRepository,
+  createSqlProspectRepository,
+  type ProspectRepository,
+} from "./prospect-repository";
+
+const cleanups: Array<() => void> = [];
+
+afterEach(() => {
+  while (cleanups.length > 0) cleanups.pop()?.();
+});
+
+async function openTemporaryDatabase(): Promise<Client> {
+  const dir = mkdtempSync(join(tmpdir(), "pipeline-data-"));
+  const client = openDatabase({ url: `file:${join(dir, "test.db")}` });
+  await migrate(client);
+  cleanups.push(() => {
+    client.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  return client;
+}
+
+// The same contract for every implementation of the repository.
+const implementations: Array<[string, () => Promise<ProspectRepository>]> = [
+  [
+    "SQLite",
+    async () => {
+      const client = await openTemporaryDatabase();
+      return createSqlProspectRepository(async () => client);
+    },
+  ],
+  ["en mémoire", async () => createInMemoryProspectRepository()],
+];
+
+describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
+  it("renvoie une liste vide au départ", async () => {
+    const repository = await create();
+
+    expect(await repository.list()).toEqual([]);
+  });
+
+  it("enregistre un prospect et lui donne un identifiant", async () => {
+    const repository = await create();
+
+    const prospect = await repository.add({ lastName: "Martin", firstName: "Claire" });
+
+    expect(prospect.id).toEqual(expect.any(String));
+    expect(await repository.list()).toEqual([prospect]);
+  });
+
+  it("enregistre un prospect sans prénom", async () => {
+    const repository = await create();
+
+    await repository.add({ lastName: "Martin", firstName: null });
+
+    expect(await repository.list()).toMatchObject([{ lastName: "Martin", firstName: null }]);
+  });
+
+  it("trie la liste par nom puis par prénom", async () => {
+    const repository = await create();
+    await repository.add({ lastName: "Martin", firstName: "Paul" });
+    await repository.add({ lastName: "Bernard", firstName: "Zoé" });
+    await repository.add({ lastName: "Martin", firstName: "Claire" });
+
+    const names = (await repository.list()).map((p) => `${p.lastName} ${p.firstName}`);
+
+    expect(names).toEqual(["Bernard Zoé", "Martin Claire", "Martin Paul"]);
+  });
+});
+
+describe("configuration de la base", () => {
+  it("utilise un fichier SQLite local par défaut", () => {
+    expect(readDatabaseConfig({})).toEqual({ url: DEFAULT_DATABASE_URL, authToken: undefined });
+    expect(DEFAULT_DATABASE_URL).toBe("file:pipeline.db");
+  });
+
+  // Lot 1 · critère 4 : passer à une base managée ne change que la configuration.
+  it("lit l'URL et le jeton d'une base managée dans l'environnement", () => {
+    const config = readDatabaseConfig({
+      DATABASE_URL: "https://pipeline-example.turso.io",
+      DATABASE_AUTH_TOKEN: "token",
+    });
+
+    expect(config).toEqual({ url: "https://pipeline-example.turso.io", authToken: "token" });
+  });
+
+  // Lot 1 · critère 4 : passer à une base managée ne change que la configuration.
+  it("ouvre un client distant pour une URL de base managée", () => {
+    const client = openDatabase({ url: "https://pipeline-example.turso.io", authToken: "token" });
+    cleanups.push(() => client.close());
+
+    expect(client.protocol).toBe("http");
+  });
+});

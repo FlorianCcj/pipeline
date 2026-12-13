@@ -8,7 +8,7 @@ Lis INTENT.md avant tout travail.
 
 ## État du projet
 
-Squelette `create-next-app` (`src/app/page.tsx` est la page par défaut) et architecture en 3 couches avec un exemple vide par couche, sans fonctionnalité. Le produit à construire est décrit dans `INTENT.md` : c'est la source de vérité des exigences tant qu'il n'existe pas de specs (CDC/TAD/CDR/ADR). Lis-le avant toute proposition.
+Architecture en 3 couches. Lot 1 livré : ajout et liste des prospects (`/prospects`, `/` y redirige), base SQLite via `@libsql/client`. Le produit à construire est décrit dans `INTENT.md` : c'est la source de vérité des exigences tant qu'il n'existe pas de specs (CDC/TAD/CDR/ADR). Lis-le avant toute proposition.
 
 Le découpage en lots validé, avec ses critères d'acceptation et sa table de décisions (D-xx), est dans `lots.md`. Les lots se livrent dans l'ordre.
 
@@ -39,7 +39,7 @@ pnpm build
 pnpm start
 pnpm lint     # ESLint flat config (next core-web-vitals + typescript + règles de couches)
 pnpm test     # Vitest, une passe (vitest run)
-pnpm exec vitest src/service/example-service.test.ts   # un seul fichier, en mode watch
+pnpm exec vitest src/service/prospect-service.test.ts  # un seul fichier, en mode watch
 ```
 
 ## Architecture en couches
@@ -47,12 +47,13 @@ pnpm exec vitest src/service/example-service.test.ts   # un seul fichier, en mod
 Sens des dépendances : présentation → service → données. Rien ne remonte.
 
 - `src/app/` et `src/presentation/` : présentation (routes et composants). N'importent jamais `@/data`.
-- `src/service/` : règles métier en code pur. Reçoivent leurs dépôts par injection (`createExampleService(repository)`), donc testables sans base.
-- `src/data/` : accès aux données. `src/data/index.ts` est le seul endroit qui choisit l'implémentation : changer de base ne touche que cette couche.
+- `src/service/` : règles métier en code pur. Reçoivent leurs dépôts par injection (`createProspectService(repository)`), donc testables sans base.
+- `src/data/` : accès aux données. `src/data/index.ts` est le seul endroit qui choisit l'implémentation et ouvre la base au premier accès : changer de base ne touche que cette couche. Configuration par `DATABASE_URL` (défaut `file:pipeline.db`) et `DATABASE_AUTH_TOKEN`, voir `.env.example`.
+- Écritures : Server Actions (`"use server"`) dans `src/app/…/actions.ts`, qui appellent le service. Lectures à chaque requête dans un `<Suspense>` après `connection()`, sans `"use cache"` (D-16).
 - `service/` et `data/` commencent par `import "server-only"` : le build échoue si un Client Component les importe.
 - `eslint.config.mjs` (`layerRule`) interdit les imports qui violent ce sens.
 
-Tests : Vitest, fichiers `*.test.ts(x)` à côté du code dans `src/`. Environnement `node` par défaut ; un test de composant commence par `// @vitest-environment jsdom`. `vitest.config.mts` remplace `server-only` par un module vide (`test/server-only.ts`). Vitest ne sait pas tester les Server Components `async` : ceux-là relèveront de tests E2E.
+Tests : Vitest, fichiers `*.test.ts(x)` à côté du code dans `src/`, nommés par thème, et tests d'intégration (service + vraie base SQLite temporaire) dans `test/integration/`. Un test qui prouve un critère est précédé de `// Lot N · critère M : …` (D-15). Environnement `node` par défaut ; un test de composant commence par `// @vitest-environment jsdom`. `vitest.config.mts` remplace `server-only` par un module vide (`test/server-only.ts`). Vitest ne sait pas tester les Server Components `async` : ceux-là relèveront de tests E2E.
 
 ## Stack et configuration notable
 

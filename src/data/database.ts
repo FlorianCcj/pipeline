@@ -1,0 +1,38 @@
+import "server-only";
+import { createClient, type Client } from "@libsql/client";
+
+export interface DatabaseConfig {
+  url: string;
+  authToken?: string;
+}
+
+/** Local SQLite file used when DATABASE_URL is not set (see .env.example). */
+export const DEFAULT_DATABASE_URL = "file:pipeline.db";
+
+export function readDatabaseConfig(
+  env: Record<string, string | undefined> = process.env,
+): DatabaseConfig {
+  return {
+    url: env.DATABASE_URL || DEFAULT_DATABASE_URL,
+    authToken: env.DATABASE_AUTH_TOKEN || undefined,
+  };
+}
+
+/** Opens a SQLite file (`file:`) or a managed libSQL database such as Turso (`libsql:`, `https:`). */
+export function openDatabase(config: DatabaseConfig): Client {
+  return createClient({ url: config.url, authToken: config.authToken });
+}
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS prospects (
+    id TEXT PRIMARY KEY,
+    last_name TEXT NOT NULL,
+    first_name TEXT,
+    created_at TEXT NOT NULL
+  )`,
+];
+
+/** Creates the tables that do not exist yet (D-19). */
+export async function migrate(client: Client): Promise<void> {
+  await client.batch(SCHEMA, "write");
+}
