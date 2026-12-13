@@ -53,3 +53,10 @@ Tests : Vitest, fichiers `*.test.ts(x)` à côté du code dans `src/`. Environne
 - Les types globaux de route (`LayoutProps<"/">`, etc.) sont générés par Next dans `.next/types`.
 - `pnpm-workspace.yaml` désactive les scripts de build de `sharp` et `unrs-resolver`.
 - `.gitignore` exclut `.env*` (sauf `.env.example`) et les bases locales `*.db` / `*.db-journal`.
+
+## UI et thème
+
+- shadcn (style `base-nova`, primitives Base UI). `components.json` place tout dans la couche présentation : composants dans `src/presentation/components/ui`, utilitaires dans `src/presentation/lib`. Ajoute un composant avec `pnpm dlx shadcn@latest add <nom>`.
+- Design system « Fiche » (fiche bristol), choisi parmi les pistes de `design-options.html` : encre bleue pour les actions, rouge de marge réservé à l'urgent (relances dues, suppressions), lignes de papier (`--rule`, utilitaire `bg-rule`), rayon de 2 px.
+- Tokens dans `src/app/globals.css` : `:root` pour le clair, `.dark` pour le sombre. Le sombre s'active avec la classe `dark` sur `<html>` ; aucun sélecteur de thème n'existe encore.
+- Polices chargées par `next/font` dans `src/app/layout.tsx` : Atkinson Hyperlegible pour le texte (`font-sans`), Zilla Slab pour les titres (`font-heading`, appliqué par défaut à `h1`–`h4`).
