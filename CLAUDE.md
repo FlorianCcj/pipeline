@@ -21,6 +21,11 @@ Résumé de `INTENT.md` :
 - Règles métier couvertes par des tests unitaires ; critères d'acceptation couverts par des tests automatisés.
 - Déploiement sur Vercel.
 
+## Suivi des tâches
+
+- Les tâches vivent à deux endroits : les issues GitHub (label `lot`, skill `backlog`) et `lots.md`. À chaque modification, mets à jour les deux : coche les critères d'acceptation remplis, et reporte tout changement de parcours, de critère ou de décision (D-xx) dans l'issue comme dans `lots.md`.
+- Ne supprime jamais `lots.md` du repo.
+
 ## Commandes
 
 Gestionnaire de paquets : `pnpm` (version épinglée dans `packageManager`), Node 26 (`.nvmrc`).
