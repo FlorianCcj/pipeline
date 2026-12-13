@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline · trois pistes de design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Zilla+Slab:wght@500;600&family=Schibsted+Grotesk:wght@400;500;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root { --page-bg: #D9DCE1; --page-text: #222222; --page-muted: #444444; color-scheme: light; }
+  :root[data-theme="dark"] { --page-bg: #2A2D33; --page-text: #EDEDED; --page-muted: #B9BCC2; color-scheme: dark; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--page-text);
+    background: var(--page-bg);
+  }
+  :root[data-theme="dark"] .only-light,
+  :root:not([data-theme="dark"]) .only-dark { display: none; }
+  .theme-switch { display: inline-flex; margin-top: 16px; border: 1px solid var(--page-muted); border-radius: 6px; overflow: hidden; }
+  .theme-switch button {
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 8px 16px;
+    border: 0;
+    background: transparent;
+    color: var(--page-text);
+    cursor: pointer;
+  }
+  .theme-switch button[aria-pressed="true"] { background: var(--page-text); color: var(--page-bg); font-weight: 600; }
+  .theme-switch button:focus-visible { outline: 3px solid var(--page-text); outline-offset: -3px; }
+  .intro {
+    max-width: 68ch;
+    padding: 40px 32px 24px;
+  }
+  .intro h1 { margin: 0 0 8px; font-size: 1.75rem; }
+  .intro p { margin: 0; line-height: 1.5; color: var(--page-muted); }
+
+  /* Board: three columns, sections aligned across columns with subgrid */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(6, auto);
+    gap: 0 20px;
+    padding: 0 32px 48px;
+  }
+  .opt {
+    grid-row: span 6;
+    display: grid;
+    grid-template-rows: subgrid;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    padding: 28px 24px 32px;
+    border-radius: 6px;
+  }
+  .opt-head h2 {
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1.1;
+  }
+  .opt-head p { margin: 0 0 8px; line-height: 1.5; color: var(--muted); max-width: 48ch; }
+  .blk { padding-top: 24px; margin-top: 24px; border-top: 1px solid var(--border); }
+  .blk > h3 {
+    margin: 0 0 14px;
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  /* Swatches */
+  .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .sw { font-size: 0.8rem; line-height: 1.35; }
+  .sw i {
+    display: block;
+    height: 44px;
+    margin-bottom: 6px;
+    background: var(--c);
+    border: 1px solid var(--sw-border, rgba(0, 0, 0, .12));
+    border-radius: var(--radius-sm);
+  }
+  .sw b { display: block; font-weight: 700; }
+  .sw span { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Type specimen */
+  .t-display { margin: 0; font-family: var(--font-display); font-size: 2.1rem; line-height: 1.1; }
+  .t-h { margin: 10px 0 4px; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.25; }
+  .t-body { margin: 0 0 6px; font-size: 1rem; line-height: 1.5; max-width: 52ch; }
+  .t-small { margin: 0; font-size: 0.85rem; color: var(--muted); }
+  .t-meta { margin: 12px 0 0; font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+
+  /* Buttons */
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn {
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: var(--btn-weight, 700);
+    padding: 10px 16px;
+    border-radius: var(--radius-btn);
+    border: var(--btn-border, 1px) solid transparent;
+    cursor: pointer;
+  }
+  .btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+  .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+  .btn-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Fields */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; margin-bottom: 6px; font-size: 0.9rem; font-weight: 700; }
+  .field input {
+    width: 100%;
+    font: inherit;
+    font-size: 1rem;
+    padding: 10px 12px;
+    color: var(--text);
+    background: var(--surface);
+    border: var(--input-border, 1px) solid var(--border-strong);
+    border-radius: var(--radius-input);
+  }
+  .field input:focus-visible { outline: none; box-shadow: var(--focus-shadow); border-color: var(--primary); }
+  .field.is-error input { border-color: var(--danger); }
+  .field .hint { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+  .field.is-error .hint { color: var(--danger); }
+
+  /* Contact card: shared skeleton, each option restyles it */
+  .card { position: relative; background: var(--surface); color: var(--text); }
+  .card h4 { margin: 0; font-family: var(--font-display); font-size: 1.4rem; line-height: 1.2; }
+  .card .role { margin: 4px 0 0; color: var(--muted); line-height: 1.4; }
+  .card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 16px 0; font-size: 0.92rem; }
+  .card dt { color: var(--muted); }
+  .card dd { margin: 0; overflow-wrap: anywhere; }
+  .card .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .card .actions .btn { font-size: 0.88rem; padding: 8px 14px; }
+
+  /* ---------- Option 1 · Fiche ---------- */
+  .fiche {
+    --bg: #E4E8EE;
+    --surface: #FFFFFF;
+    --text: #1B2438;
+    --muted: #586178;
+    --primary: #1F3A93;
+    --primary-fg: #FFFFFF;
+    --danger: #C8102E;
+    --rule: #C9D6EE;
+    --border: #C3CAD6;
+    --border-strong: #8E99AF;
+    --ring: #1F3A93;
+    --radius-sm: 2px;
+    --radius-btn: 2px;
+    --radius-input: 2px;
+    --focus-shadow: 0 0 0 2px #1F3A93;
+    --font-ui: "Atkinson Hyperlegible", system-ui, sans-serif;
+    --font-display: "Zilla Slab", Georgia, serif;
+  }
+  :root[data-theme="dark"] .fiche {
+    --bg: #10172A;
+    --surface: #1A2236;
+    --text: #E6EAF2;
+    --muted: #A3ADC2;
+    --primary: #8FA8FF;
+    --primary-fg: #0E1630;
+    --danger: #FF6B7A;
+    --rule: #2A3550;
+    --border: #2E3850;
+    --border-strong: #56627D;
+    --ring: #8FA8FF;
+    --focus-shadow: 0 0 0 2px #8FA8FF;
+    --sw-border: rgba(255, 255, 255, .2);
+  }
+  .fiche .card {
+    padding: 34px 20px 20px 52px;
+    border: 1px solid var(--border);
+    background:
+      linear-gradient(to right, transparent 38px, var(--danger) 38px, var(--danger) 39px, transparent 39px),
+      repeating-linear-gradient(to bottom, transparent 0 25px, var(--rule) 25px 26px),
+      var(--surface);
+    background-position: 0 0, 0 30px, 0 0;
+    background-repeat: no-repeat, repeat, no-repeat;
+  }
+  .fiche .card .tab {
+    position: absolute;
+    top: -1px;
+    right: 20px;
+    padding: 4px 12px 6px;
+    background: var(--primary);
+    color: var(--primary-fg);
+    font-size: 0.8rem;
+    font-weight: 700;
+    border-radius: 0 0 2px 2px;
+  }
+  .fiche .card, .fiche .card h4, .fiche .card dl { line-height: 26px; }
+  .fiche .card .role { margin: 0; line-height: 26px; }
+  .fiche .card dl { margin: 26px 0; gap: 0 14px; }
+  .fiche .due { color: var(--danger); font-weight: 700; }
+
+  /* ---------- Option 2 · Surligneur ---------- */
+  .surligneur {
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --text: #000000;
+    --muted: #595959;
+    --primary: #000000;
+    --primary-fg: #FFFFFF;
+    --danger: #C4161C;
+    --mark: #FFE14D;
+    --border: #E2E2E2;
+    --border-strong: #000000;
+    --ring: #000000;
+    --radius-sm: 4px;
+    --radius-btn: 4px;
+    --radius-input: 4px;
+    --btn-border: 2px;
+    --input-border: 2px;
+    --focus-shadow: 0 0 0 4px #FFE14D;
+    --card-shadow: #000000;
+    --font-ui: "Schibsted Grotesk", system-ui, sans-serif;
+    --font-display: "Schibsted Grotesk", system-ui, sans-serif;
+  }
+  :root[data-theme="dark"] .surligneur {
+    --bg: #000000;
+    --surface: #000000;
+    --text: #FFFFFF;
+    --muted: #A6A6A6;
+    --primary: #FFFFFF;
+    --primary-fg: #000000;
+    --danger: #FF6B6B;
+    --border: #333333;
+    --border-strong: #FFFFFF;
+    --ring: #FFE14D;
+    --card-shadow: #FFE14D;
+    --sw-border: rgba(255, 255, 255, .25);
+  }
+  .surligneur .opt-head h2,
+  .surligneur .t-display,
+  .surligneur .t-h,
+  .surligneur .card h4 { font-weight: 800; letter-spacing: -0.02em; }
+  .surligneur .mark {
+    padding: 0 4px;
+    margin: 0 -2px;
+    color: #000000;
+    background: linear-gradient(100deg, transparent 2%, var(--mark) 4%, var(--mark) 96%, transparent 98%);
+    background-size: 100% 70%;
+    background-position: 0 70%;
+    background-repeat: no-repeat;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  /* On a dark page, black text needs the full-height mark to stay readable */
+  :root[data-theme="dark"] .surligneur .mark { background-size: 100% 100%; background-position: 0 0; }
+  .surligneur .btn-secondary { background: var(--mark); border-color: var(--mark); color: #000000; }
+  .surligneur .card {
+    padding: 20px;
+    border: 2px solid var(--text);
+    border-radius: 4px;
+    box-shadow: 6px 6px 0 var(--card-shadow);
+  }
+  .surligneur .card .stage { display: inline-block; margin-bottom: 10px; font-size: 0.85rem; font-weight: 700; }
+  .surligneur .card .due { font-weight: 700; }
+
+  /* ---------- Option 3 · Agenda ---------- */
+  .agenda {
+    --bg: #EEF3F2;
+    --surface: #FFFFFF;
+    --text: #16302F;
+    --muted: #4F6B6A;
+    --primary: #0F5257;
+    --primary-fg: #FFFFFF;
+    --accent: #F2B544;
+    --danger: #B3261E;
+    --border: #CFDDDB;
+    --border-strong: #9DB5B3;
+    --ring: #0F5257;
+    --radius-sm: 10px;
+    --radius-btn: 999px;
+    --radius-input: 12px;
+    --btn-weight: 600;
+    --focus-shadow: 0 0 0 3px rgba(15, 82, 87, .35);
+    --font-ui: "Figtree", system-ui, sans-serif;
+    --font-display: "Figtree", system-ui, sans-serif;
+  }
+  :root[data-theme="dark"] .agenda {
+    --bg: #0E1E1F;
+    --surface: #142A2B;
+    --text: #E3EFEE;
+    --muted: #9CB8B6;
+    --primary: #5FC2BA;
+    --primary-fg: #062426;
+    --danger: #FF8A80;
+    --border: #24403F;
+    --border-strong: #3E6260;
+    --ring: #5FC2BA;
+    --focus-shadow: 0 0 0 3px rgba(95, 194, 186, .45);
+    --sw-border: rgba(255, 255, 255, .2);
+  }
+  .agenda .opt-head h2, .agenda .t-display, .agenda .t-h, .agenda .card h4 { font-weight: 700; }
+  .agenda .card {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: 16px;
+    padding: 18px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+  }
+  .agenda .leaf {
+    align-self: start;
+    text-align: center;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .agenda .leaf .m { display: block; padding: 4px 0; background: var(--primary); color: var(--primary-fg); font-size: 0.85rem; font-weight: 600; }
+  .agenda .leaf .d { display: block; padding: 4px 0 0; font-size: 2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .agenda .leaf .w { display: block; padding: 0 0 6px; font-size: 0.8rem; color: var(--muted); }
+  .agenda .stage {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #3B2A00;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .agenda .card dl, .agenda .card .actions { grid-column: 1 / -1; }
+  .agenda .card dl { margin: 0; }
+
+  /* Responsive: stack options, drop subgrid */
+  @media (max-width: 1100px) {
+    .board { grid-template-columns: 1fr; grid-template-rows: none; gap: 20px; padding: 0 16px 32px; }
+    .opt { grid-row: auto; display: block; }
+    .intro { padding: 28px 16px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <h1>Pipeline : trois pistes de design</h1>
+  <p>Chaque colonne est un design system complet, montré sur les mêmes éléments : couleurs, typographie, boutons, champs et carte de contact. Les contenus sont fictifs. Chaque piste existe en thème clair et en thème sombre. Choisis une piste, je l'appliquerai ensuite au thème shadcn de l'app.</p>
+  <div class="theme-switch" role="group" aria-label="Thème affiché">
+    <button type="button" data-set-theme="light">Clair</button>
+    <button type="button" data-set-theme="dark">Sombre</button>
+  </div>
+</header>
+
+<main class="board">
+
+  <!-- ===== Option 1 ===== -->
+  <section class="opt fiche" aria-labelledby="t-fiche">
+    <header class="opt-head">
+      <h2 id="t-fiche">Fiche</h2>
+      <p>La fiche bristol du carnet de prospection : papier ligné, encre bleue, marge rouge. Le rouge est réservé à ce qui presse, les relances dues et les suppressions.</p>
+    </header>
+
+    <div class="blk">
+      <h3>Couleurs</h3>
+      <div class="swatches only-light">
+        <div class="sw" style="--c:#1F3A93"><i></i><b>Encre</b><span>#1F3A93</span></div>
+        <div class="sw" style="--c:#C8102E"><i></i><b>Marge</b><span>#C8102E</span></div>
+        <div class="sw" style="--c:#1B2438"><i></i><b>Texte</b><span>#1B2438</span></div>
+        <div class="sw" style="--c:#C9D6EE"><i></i><b>Ligne</b><span>#C9D6EE</span></div>
+        <div class="sw" style="--c:#FFFFFF"><i></i><b>Bristol</b><span>#FFFFFF</span></div>
+        <div class="sw" style="--c:#E4E8EE"><i></i><b>Bureau</b><span>#E4E8EE</span></div>
+      </div>
+      <div class="swatches only-dark">
+        <div class="sw" style="--c:#8FA8FF"><i></i><b>Encre</b><span>#8FA8FF</span></div>
+        <div class="sw" style="--c:#FF6B7A"><i></i><b>Marge</b><span>#FF6B7A</span></div>
+        <div class="sw" style="--c:#E6EAF2"><i></i><b>Texte</b><span>#E6EAF2</span></div>
+        <div class="sw" style="--c:#2A3550"><i></i><b>Ligne</b><span>#2A3550</span></div>
+        <div class="sw" style="--c:#1A2236"><i></i><b>Bristol</b><span>#1A2236</span></div>
+        <div class="sw" style="--c:#10172A"><i></i><b>Bureau</b><span>#10172A</span></div>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h3>Typographie</h3>
+      <p class="t-display">Camille Rousseau</p>
+      <p class="t-h">Prospects à relancer</p>
+      <p class="t-body">Trois personnes attendent un appel cette semaine. Commence par celles dont la date est passée.</p>
+      <p class="t-small">Dernier entretien le 2 décembre</p>
+      <p class="t-meta">Titres : Zilla Slab 600. Texte : Atkinson Hyperlegible 400 et 700. Rayon : 2 px.</p>
+    </div>
+
+    <div class="blk">
+      <h3>Boutons</h3>
+      <div class="btns">
+        <button class="btn btn-primary" type="button">Ajouter un prospect</button>
+        <button class="btn btn-secondary" type="button">Planifier une relance</button>
+        <button class="btn btn-danger" type="button">Supprimer</button>
+        <button class="btn btn-primary" type="button" disabled>Enregistrer</button>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h3>Champs</h3>
+      <div class="field">
+        <label for="f1-nom">Nom</label>
+        <input id="f1-nom" type="text" value="Rousseau">
+      </div>
+      <div class="field is-error">
+        <label for="f1-date">Date du prochain contact</label>
+        <input id="f1-date" type="text" placeholder="jj/mm/aaaa" aria-invalid="true" aria-describedby="f1-date-h">
+        <p class="hint" id="f1-date-h">Indique une date pour clôturer l'entretien.</p>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h3>Carte de contact</h3>
+      <article class="card">
+        <span class="tab">Proposition envoyée</span>
+        <h4>Camille Rousseau</h4>
+        <p class="role">Responsable des achats<br>Atelier Vernet</p>
+        <dl>
+          <dt>Relance</dt><dd class="due">Mardi 15 décembre</dd>
+          <dt>Mail</dt><dd>camille.rousseau@exemple.fr</dd>
+          <dt>Téléphone</dt><dd>06 12 34 56 78</dd>
+        </dl>
+        <div class="actions">
+          <button class="btn btn-primary" type="button">Clôturer l'entretien</button>
+          <button class="btn btn-secondary" type="button">Ouvrir la fiche</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===== Option 2 ===== -->
+  <section class="opt surligneur" aria-labelledby="t-surligneur">
+    <header class="opt-head">
+      <h2 id="t-surligneur">Surligneur</h2>
+      <p>Noir et blanc, sans nuance, et un seul geste de couleur : le coup de surligneur jaune sur ce qu'il faut faire aujourd'hui.</p>
+    </header>
+
+    <div class="blk">
+      <h3>Couleurs</h3>
+      <div class="swatches only-light">
+        <div class="sw" style="--c:#000000"><i></i><b>Encre</b><span>#000000</span></div>
+        <div class="sw" style="--c:#FFE14D"><i></i><b>Surligneur</b><span>#FFE14D</span></div>
+        <div class="sw" style="--c:#C4161C"><i></i><b>Alerte</b><span>#C4161C</span></div>
+        <div class="sw" style="--c:#595959"><i></i><b>Gris texte</b><span>#595959</span></div>
+        <div class="sw" style="--c:#E2E2E2"><i></i><b>Filet</b><span>#E2E2E2</span></div>
+        <div class="sw" style="--c:#FFFFFF"><i></i><b>Papier</b><span>#FFFFFF</span></div>
+      </div>
+      <div class="swatches only-dark">
+        <div class="sw" style="--c:#FFFFFF"><i></i><b>Encre</b><span>#FFFFFF</span></div>
+        <div class="sw" style="--c:#FFE14D"><i></i><b>Surligneur</b><span>#FFE14D</span></div>
+        <div class="sw" style="--c:#FF6B6B"><i></i><b>Alerte</b><span>#FF6B6B</span></div>
+        <div class="sw" style="--c:#A6A6A6"><i></i><b>Gris texte</b><span>#A6A6A6</span></div>
+        <div class="sw" style="--c:#333333"><i></i><b>Filet</b><span>#333333</span></div>
+        <div class="sw" style="--c:#000000"><i></i><b>Papier</b><span>#000000</span></div>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h3>Typographie</h3>
+      <p class="t-display">Camille Rousseau</p>
+      <p class="t-h">Prospects à relancer</p>
+      <p class="t-body">Trois personnes attendent un appel cette semaine. Commence par <span class="mark">celles dont la date est passée</span>.</p>
+      <p class="t-small">Dernier entretien le 2 décembre</p>
+      <p class="t-meta">Une seule famille : Schibsted Grotesk 400 à 800. Titres en 800, interlettrage serré. Rayon : 4 px.</p>
+    </div>
+
+    <div class="blk">
+      <h3>Boutons</h3>
+      <div class="btns">
+        <button class="btn btn-primary" type="button">Ajouter un prospect</button>
+        <button class="btn btn-secondary" type="button">Planifier une relance</button>
+        <button class="btn btn-danger" type="button">Supprimer</button>
+        <button class="btn btn-primary" type="button" disabled>Enregistrer</button>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h3>Champs</h3>
+      <div class="field">
+        <label for="f2-nom">Nom</label>
+        <input id="f2-nom" type="text" value="Rousseau">
+      </div>
+      <div class="field is-error">
+        <label for="f2-date">Date du prochain contact</label>
+        <input id="f2-date" type="text" placeholder="jj/mm/aaaa" aria-invalid="true" aria-describedby="f2-date-h">
+        <p class="hint" id="f2-date-h">Indique une date pour clôturer l'entretien.</p>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h3>Carte de contact</h3>
+      <article class="card">
+        <span class="stage">Proposition envoyée</span>
+        <h4>Camille Rousseau</h4>
+        <p class="role">Responsable des achats<br>Atelier Vernet</p>
+        <dl>
+          <dt>Relance</dt><dd class="due"><span class="mark">Aujourd'hui, mardi 15 décembre</span></dd>
+          <dt>Mail</dt><dd>camille.rousseau@exemple.fr</dd>
+          <dt>Téléphone</dt><dd>06 12 34 56 78</dd>
+        </dl>
+        <div class="actions">
+          <button class="btn btn-primary" type="button">Clôturer l'entretien</button>
+          <button class="btn btn-secondary" type="button">Ouvrir la fiche</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===== Option 3 ===== -->
+  <section class="opt agenda" aria-labelledby="t-agenda">
+    <header class="opt-head">
+      <h2 id="t-agenda">Agenda</h2>
+      <p>L'outil tourne autour des dates de relance : chaque prospect porte sa page d'éphéméride. Tons d'eau calmes, formes arrondies, l'ambre signale l'étape en cours.</p>
+    </header>
+
+    <div class="blk">
+      <h3>Couleurs</h3>
+      <div class="swatches only-light">
+        <div class="sw" style="--c:#0F5257"><i></i><b>Lagune</b><span>#0F5257</span></div>
+        <div class="sw" style="--c:#F2B544"><i></i><b>Ambre</b><span>#F2B544</span></div>
+        <div class="sw" style="--c:#B3261E"><i></i><b>Alerte</b><span>#B3261E</span></div>
+        <div class="sw" style="--c:#16302F"><i></i><b>Texte</b><span>#16302F</span></div>
+        <div class="sw" style="--c:#CFDDDB"><i></i><b>Bordure</b><span>#CFDDDB</span></div>
+        <div class="sw" style="--c:#EEF3F2"><i></i><b>Fond</b><span>#EEF3F2</span></div>
+      </div>
+      <div class="swatches only-dark">
+        <div class="sw" style="--c:#5FC2BA"><i></i><b>Lagune</b><span>#5FC2BA</span></div>
+        <div class="sw" style="--c:#F2B544"><i></i><b>Ambre</b><span>#F2B544</span></div>
+        <div class="sw" style="--c:#FF8A80"><i></i><b>Alerte</b><span>#FF8A80</span></div>
+        <div class="sw" style="--c:#E3EFEE"><i></i><b>Texte</b><span>#E3EFEE</span></div>
+        <div class="sw" style="--c:#24403F"><i></i><b>Bordure</b><span>#24403F</span></div>
+        <div class="sw" style="--c:#0E1E1F"><i></i><b>Fond</b><span>#0E1E1F</span></div>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h3>Typographie</h3>
+      <p class="t-display">Camille Rousseau</p>
+      <p class="t-h">Prospects à relancer</p>
+      <p class="t-body">Trois personnes attendent un appel cette semaine. Commence par celles dont la date est passée.</p>
+      <p class="t-small">Dernier entretien le 2 décembre</p>
+      <p class="t-meta">Une seule famille : Figtree 400 à 700. Rayons : 12 px pour les champs, 18 px pour les cartes, boutons en pilule.</p>
+    </div>
+
+    <div class="blk">
+      <h3>Boutons</h3>
+      <div class="btns">
+        <button class="btn btn-primary" type="button">Ajouter un prospect</button>
+        <button class="btn btn-secondary" type="button">Planifier une relance</button>
+        <button class="btn btn-danger" type="button">Supprimer</button>
+        <button class="btn btn-primary" type="button" disabled>Enregistrer</button>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h3>Champs</h3>
+      <div class="field">
+        <label for="f3-nom">Nom</label>
+        <input id="f3-nom" type="text" value="Rousseau">
+      </div>
+      <div class="field is-error">
+        <label for="f3-date">Date du prochain contact</label>
+        <input id="f3-date" type="text" placeholder="jj/mm/aaaa" aria-invalid="true" aria-describedby="f3-date-h">
+        <p class="hint" id="f3-date-h">Indique une date pour clôturer l'entretien.</p>
+      </div>
+    </div>
+
+    <div class="blk">
+      <h3>Carte de contact</h3>
+      <article class="card">
+        <div class="leaf" aria-label="Relance le mardi 15 décembre">
+          <span class="m">déc.</span>
+          <span class="d">15</span>
+          <span class="w">mardi</span>
+        </div>
+        <div>
+          <h4>Camille Rousseau</h4>
+          <p class="role">Responsable des achats<br>Atelier Vernet</p>
+          <span class="stage">Proposition envoyée</span>
+        </div>
+        <dl>
+          <dt>Mail</dt><dd>camille.rousseau@exemple.fr</dd>
+          <dt>Téléphone</dt><dd>06 12 34 56 78</dd>
+        </dl>
+        <div class="actions">
+          <button class="btn btn-primary" type="button">Clôturer l'entretien</button>
+          <button class="btn btn-secondary" type="button">Ouvrir la fiche</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+</main>
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll("[data-set-theme]");
+    function apply(theme) {
+      root.dataset.theme = theme;
+      buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.setTheme === theme)); });
+    }
+    buttons.forEach(function (b) { b.addEventListener("click", function () { apply(b.dataset.setTheme); }); });
+    apply(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  })();
+</script>
+</body>
+</html>
