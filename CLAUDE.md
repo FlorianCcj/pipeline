@@ -8,7 +8,7 @@ Lis INTENT.md avant tout travail.
 
 ## État du projet
 
-Squelette `create-next-app` uniquement (`app/page.tsx` est la page par défaut). Le produit à construire est décrit dans `INTENT.md` : c'est la source de vérité des exigences tant qu'il n'existe pas de specs (CDC/TAD/CDR/ADR). Lis-le avant toute proposition.
+Squelette `create-next-app` (`src/app/page.tsx` est la page par défaut) et architecture en 3 couches avec un exemple vide par couche, sans fonctionnalité. Le produit à construire est décrit dans `INTENT.md` : c'est la source de vérité des exigences tant qu'il n'existe pas de specs (CDC/TAD/CDR/ADR). Lis-le avant toute proposition.
 
 Résumé de `INTENT.md` :
 - Suivi de prospects mono-utilisateur, données personnelles (nom, prénom, date de naissance, mails, téléphones), workflow de cycle de vie, conformité RGPD.
@@ -28,16 +28,28 @@ pnpm install
 pnpm dev      # serveur de dev (Turbopack), http://localhost:3000
 pnpm build
 pnpm start
-pnpm lint     # ESLint flat config (next core-web-vitals + typescript)
+pnpm lint     # ESLint flat config (next core-web-vitals + typescript + règles de couches)
+pnpm test     # Vitest, une passe (vitest run)
+pnpm exec vitest src/service/example-service.test.ts   # un seul fichier, en mode watch
 ```
 
-Aucun framework de test n'est encore installé : il n'y a pas de commande de test.
+## Architecture en couches
+
+Sens des dépendances : présentation → service → données. Rien ne remonte.
+
+- `src/app/` et `src/presentation/` : présentation (routes et composants). N'importent jamais `@/data`.
+- `src/service/` : règles métier en code pur. Reçoivent leurs dépôts par injection (`createExampleService(repository)`), donc testables sans base.
+- `src/data/` : accès aux données. `src/data/index.ts` est le seul endroit qui choisit l'implémentation : changer de base ne touche que cette couche.
+- `service/` et `data/` commencent par `import "server-only"` : le build échoue si un Client Component les importe.
+- `eslint.config.mjs` (`layerRule`) interdit les imports qui violent ce sens.
+
+Tests : Vitest, fichiers `*.test.ts(x)` à côté du code dans `src/`. Environnement `node` par défaut ; un test de composant commence par `// @vitest-environment jsdom`. `vitest.config.mts` remplace `server-only` par un module vide (`test/server-only.ts`). Vitest ne sait pas tester les Server Components `async` : ceux-là relèveront de tests E2E.
 
 ## Stack et configuration notable
 
-- Next.js 16.5 (App Router, dossier `app/`), React 19.3, TypeScript strict, alias `@/*` vers la racine.
+- Next.js 16.5 (App Router, dossier `src/app/`), React 19.3, TypeScript strict, alias `@/*` vers `src/`.
 - `next.config.ts` active `cacheComponents` et `partialPrefetching` : vérifie leur effet dans `node_modules/next/dist/docs/` avant d'écrire du data fetching ou du rendu dynamique.
-- Tailwind CSS v4 est branché via une règle Turbopack (`@tailwindcss/turbopack` sur `*.css`), pas via PostCSS. Le thème est déclaré en CSS dans `app/globals.css` (`@theme inline`), il n'y a pas de `tailwind.config`.
+- Tailwind CSS v4 est branché via une règle Turbopack (`@tailwindcss/turbopack` sur `*.css`), pas via PostCSS. Le thème est déclaré en CSS dans `src/app/globals.css` (`@theme inline`), il n'y a pas de `tailwind.config`.
 - Les types globaux de route (`LayoutProps<"/">`, etc.) sont générés par Next dans `.next/types`.
 - `pnpm-workspace.yaml` désactive les scripts de build de `sharp` et `unrs-resolver`.
 - `.gitignore` exclut `.env*` (sauf `.env.example`) et les bases locales `*.db` / `*.db-journal`.
