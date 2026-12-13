@@ -12,6 +12,8 @@ Squelette `create-next-app` (`src/app/page.tsx` est la page par défaut) et arch
 
 Le découpage en lots validé, avec ses critères d'acceptation et sa table de décisions (D-xx), est dans `lots.md`. Les lots se livrent dans l'ordre.
 
+Les décisions techniques et de process (D-14 et suivantes) sont dans `DECISIONS.md`.
+
 Résumé de `INTENT.md` :
 - Suivi de prospects mono-utilisateur, données personnelles (nom, prénom, date de naissance, mails, téléphones), workflow de cycle de vie, conformité RGPD.
 - Chaque date de contact crée un événement interne ; un contact ne peut pas être clôturé sans date de prochain contact.

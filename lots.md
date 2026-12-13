@@ -10,6 +10,7 @@ Source : `INTENT.md`. Un lot est une chose que l'utilisateur fait de bout en bou
 | 1.1     | 2026-12-13 | D-07 remplacée par D-10 ; absence de mot de passe sans blocage du démarrage (D-11). |
 | 1.2     | 2026-12-13 | D-11 remplacée par D-12 : sans `AUTH_PASSWORD`, l'app ne démarre pas en mode `rotation` ou `fixed`. |
 | 1.3     | 2026-12-13 | Fichier déplacé à la racine (`lots.md`) ; titres « Lot N · … », critères en cases à cocher. |
+| 1.4     | 2026-12-13 | D-13 : prénom facultatif. Décisions techniques dans `DECISIONS.md` (à partir de D-14). |
 
 ## Décisions
 
@@ -27,6 +28,7 @@ Source : `INTENT.md`. Un lot est une chose que l'utilisateur fait de bout en bou
 | D-10 | `AUTH_MODE=off` est accepté dans tous les environnements, production comprise. Remplace D-07.                                                                                                             | Validée |
 | D-11 | L'absence de `AUTH_PASSWORD` en mode `rotation` ou `fixed` n'empêche pas l'application de démarrer.                                                                                                      | Remplacée par D-12 |
 | D-12 | En mode `rotation` ou `fixed`, `AUTH_PASSWORD` est obligatoire : sans lui, l'application refuse de démarrer. Remplace D-11.                                                                             | Validée |
+| D-13 | Seul le nom d'un prospect est obligatoire ; le prénom est facultatif. | Validée |
 
 ## Lot 1 · Ajouter un prospect et le retrouver dans la liste
 

@@ -1,0 +1,20 @@
+# Décisions techniques · Pipeline
+
+Les décisions produit liées aux lots sont dans `lots.md` (D-01 à D-13). Celles-ci portent sur la technique et le process ; elles continuent la même numérotation pour que chaque D-xx reste unique. Une décision ne s'efface pas : elle est remplacée par une nouvelle, qui le dit.
+
+## Historique
+
+| Version | Date       | Changement                                    |
+| ------- | ---------- | --------------------------------------------- |
+| 1.0     | 2026-12-13 | Décisions prises en préparant le lot 1 (D-14 à D-19). |
+
+## Décisions
+
+| ID   | Décision | Statut |
+| ---- | -------- | ------ |
+| D-14 | Process de développement (skill `lot`) : on travaille sur `dev`, un commit par lot (`feat(lot-N): …`), puis une PR de `dev` vers `main`. Seul l'utilisateur fusionne. `main` est protégée (PR obligatoire), `dev` ne l'est pas. | Validée |
+| D-15 | Les fichiers de test sont nommés par thème (fonctionnalité ou partie du code), jamais par lot. Un fichier par couche et par thème (`src/<couche>/…test.ts(x)`), plus les tests d'intégration dans `test/integration/`. Chaque test qui prouve un critère est précédé d'un commentaire `// Lot N · critère M : …`. | Validée |
+| D-16 | Pas de `"use cache"` pour l'instant : les listes sont lues à chaque requête, dans un `<Suspense>`, après `connection()`. Sur Vercel (serverless), le cache en mémoire est rarement réutilisé et son invalidation n'est pas coordonnée entre instances. À reconsidérer si les lectures de la base deviennent un problème mesuré : `"use cache"` + `cacheTag` à la lecture, `updateTag` dans l'action, côté présentation. | Validée |
+| D-17 | Les écritures passent par des Server Actions (`"use server"`) de la couche présentation, qui appellent le service. Pas de route d'API. Une action est un point d'entrée HTTP public : le service valide toutes les entrées. | Validée |
+| D-18 | Accès à la base par `@libsql/client`, sans ORM : fichier SQLite en local et en test, Turso en production. Configuration : `DATABASE_URL` (défaut `file:pipeline.db`) et `DATABASE_AUTH_TOKEN` (facultatif), documentés dans `.env.example`. | Validée |
+| D-19 | Le schéma est créé au premier accès à la base (`CREATE TABLE IF NOT EXISTS`). Un outil de migration viendra quand un lot devra modifier une table existante. | Validée |
