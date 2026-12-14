@@ -42,7 +42,7 @@ pnpm test     # Vitest, une passe (vitest run)
 pnpm exec vitest src/service/prospect-service.test.ts  # un seul fichier, en mode watch
 ```
 
-CI : `.github/workflows/ci.yml` lance le lint, les tests et le build sur chaque PR et sur chaque push vers `dev` et `main`. Le check `lint, test, build` est exigé avant toute fusion dans `main` (D-32).
+CI : `.github/workflows/ci.yml` lance le lint, les tests et le build sur chaque PR et sur chaque push vers `dev` et `main`. Le check `lint, test, build` est exigé avant toute fusion dans `main` (D-32). Sa dernière étape (`if: always()`) supprime les sources du runner quelle que soit l'issue du job, et `checkout` n'y laisse pas le jeton (D-33).
 
 ## Architecture en couches
 
