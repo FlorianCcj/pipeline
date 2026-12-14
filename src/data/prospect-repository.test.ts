@@ -80,6 +80,18 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
 
     expect(names).toEqual(["Bernard Zoé", "Martin Claire", "Martin Paul"]);
   });
+
+  // Issue #9 : les noms accentués se trient à la française, quelle que soit l'implémentation.
+  it("trie les noms accentués à la française", async () => {
+    const repository = await create();
+    for (const lastName of ["Zoé", "Émile", "Eric", "élodie", "Bernard"]) {
+      await repository.add({ lastName, firstName: null });
+    }
+
+    const names = (await repository.list()).map((p) => p.lastName);
+
+    expect(names).toEqual(["Bernard", "élodie", "Émile", "Eric", "Zoé"]);
+  });
 });
 
 describe("configuration de la base", () => {

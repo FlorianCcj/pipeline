@@ -15,6 +15,16 @@ export interface ProspectRepository {
   list(): Promise<Prospect[]>;
 }
 
+// French collation: SQLite's NOCASE ignores accents and puts "Émile" after "Zoé" (#9).
+// Both implementations sort with it, so they always agree; the lists stay small.
+const collator = new Intl.Collator("fr", { sensitivity: "base" });
+
+function byName(a: Prospect, b: Prospect): number {
+  return (
+    collator.compare(a.lastName, b.lastName) || collator.compare(a.firstName ?? "", b.firstName ?? "")
+  );
+}
+
 export function createSqlProspectRepository(getClient: () => Promise<Client>): ProspectRepository {
   return {
     async add(input) {
@@ -29,14 +39,14 @@ export function createSqlProspectRepository(getClient: () => Promise<Client>): P
 
     async list() {
       const client = await getClient();
-      const result = await client.execute(
-        "SELECT id, last_name, first_name FROM prospects ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE",
-      );
-      return result.rows.map((row) => ({
-        id: String(row.id),
-        lastName: String(row.last_name),
-        firstName: row.first_name === null ? null : String(row.first_name),
-      }));
+      const result = await client.execute("SELECT id, last_name, first_name FROM prospects");
+      return result.rows
+        .map((row) => ({
+          id: String(row.id),
+          lastName: String(row.last_name),
+          firstName: row.first_name === null ? null : String(row.first_name),
+        }))
+        .sort(byName);
     },
   };
 }
@@ -44,8 +54,6 @@ export function createSqlProspectRepository(getClient: () => Promise<Client>): P
 /** In-memory implementation, for tests that must not touch a real database. */
 export function createInMemoryProspectRepository(initial: Prospect[] = []): ProspectRepository {
   const prospects = [...initial];
-  const compare = (a: string | null, b: string | null) =>
-    (a ?? "").localeCompare(b ?? "", "fr", { sensitivity: "base" });
 
   return {
     async add(input) {
@@ -55,9 +63,7 @@ export function createInMemoryProspectRepository(initial: Prospect[] = []): Pros
     },
 
     async list() {
-      return [...prospects].sort(
-        (a, b) => compare(a.lastName, b.lastName) || compare(a.firstName, b.firstName),
-      );
+      return [...prospects].sort(byName);
     },
   };
 }
