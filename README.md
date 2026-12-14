@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pipeline
 
-## Getting Started
+Suivi de prospects pour une seule personne :
+- les fiches (nom, prénom, date de naissance, mails, téléphones) ;
+- les échanges et le prochain contact de chaque prospect ;
+- la vue « À contacter » ;
+- le cycle de vie, de « Nouveau » à « Gagné » ou « Perdu ».
 
-First, run the development server:
+Les prochains contacts sont publiés dans un flux iCal, auquel Google Agenda et Outlook s'abonnent. L'accès est protégé par un mot de passe unique, à changer tous les 90 jours.
+
+Ce que l'app doit faire est décrit dans [`INTENT.md`](INTENT.md). Le découpage en lots, avec leurs critères d'acceptation, est dans [`lots.md`](lots.md). Les décisions techniques sont dans [`DECISIONS.md`](DECISIONS.md).
+
+## Démarrer
+
+Prérequis : Node.js 26 (voir `.nvmrc`) et pnpm (version épinglée dans `package.json`, champ `packageManager`).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Dans `.env.local`, mets un mot de passe dans `AUTH_PASSWORD`. Si tu ne veux pas d'écran de connexion en local, mets plutôt `AUTH_MODE=off`. Sans l'un ou l'autre, l'app refuse de démarrer et nomme la variable manquante.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+L'app répond sur http://localhost:3000. La base est un fichier SQLite local, `pipeline.db`, créé au premier accès et ignoré par git.
 
-## Learn More
+## Commandes
 
-To learn more about Next.js, take a look at the following resources:
+| Commande | Rôle |
+|---|---|
+| `pnpm dev` | serveur de développement |
+| `pnpm build` | build de production (vérifie aussi les types) |
+| `pnpm start` | sert le build |
+| `pnpm lint` | ESLint, dont les règles de couches |
+| `pnpm test` | tests unitaires et d'intégration (Vitest) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+La CI (`.github/workflows/ci.yml`) lance le lint, les tests et le build sur chaque pull request.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Configuration
 
-## Deploy on Vercel
+Toutes les variables sont décrites dans [`.env.example`](.env.example), avec une valeur par défaut qui marche.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Rôle |
+|---|---|
+| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | base SQLite locale par défaut, ou base libSQL managée (Turso) en production |
+| `AUTH_MODE`, `AUTH_PASSWORD`, `AUTH_*` | connexion : `rotation` (par défaut), `fixed` ou `off` |
+| `APP_TIME_ZONE` | fuseau du jour courant (par défaut `Europe/Paris`) |
+| `APP_URL`, `CALENDAR_FEED_TOKEN` | flux iCal des prochains contacts (fermé sans jeton) |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Ne mets jamais de vraie valeur dans un fichier versionné : les secrets vont dans `.env.local` ou dans les variables du déploiement.
+
+## Abonner ses calendriers
+
+1. Génère un jeton et mets-le dans `CALENDAR_FEED_TOKEN` :
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+2. Mets l'adresse publique de l'app dans `APP_URL`.
+3. La page « Calendriers » de l'app affiche alors l'adresse secrète du flux, à coller dans Google Agenda et dans Outlook.
+
+Google et Outlook relisent le flux à leur rythme : un changement peut mettre plusieurs heures à apparaître.
+
+## Architecture
+
+Trois couches, dans un seul sens : présentation → service → données. ESLint l'impose.
+
+- `src/app/`, `src/presentation/` : pages, Server Actions et composants (shadcn, design system « Fiche », visible sur `/design`).
+- `src/service/` : règles métier en code pur, testées avec des dépôts en mémoire.
+- `src/domain/` : le modèle et les interfaces des dépôts, partagés par le service et les données.
+- `src/data/` : accès à la base (`@libsql/client`) et migrations versionnées. Changer de base ne touche que cette couche.
+- `src/config/` : seul accès aux variables d'environnement.
+
+Le détail des conventions est dans [`CLAUDE.md`](CLAUDE.md) et [`.claude/rules/`](.claude/rules).
+
+## Déploiement
+
+L'app vise Vercel, avec une base libSQL managée.
+1. Définis dans le projet Vercel les variables `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `AUTH_PASSWORD` et `APP_URL`, plus `CALENDAR_FEED_TOKEN` si tu veux le flux iCal.
+2. Les migrations s'appliquent seules au premier accès à la base.
