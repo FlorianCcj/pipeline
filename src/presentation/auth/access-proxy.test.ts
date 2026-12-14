@@ -7,6 +7,7 @@ import {
   HOME_PATH,
   LOGIN_PATH,
   SESSION_COOKIE,
+  UNAVAILABLE_PATH,
 } from "./access-proxy";
 
 function request(path: string, token?: string) {
@@ -76,3 +77,28 @@ describe("flux iCal des calendriers", () => {
     },
   );
 });
+
+// Issue #10 : quand la base ne répond pas, une page compréhensible, pas l'erreur générique.
+describe("base de données injoignable", () => {
+  it("montre la page « indisponible », sans changer l'adresse", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const getAccess = vi.fn(async (): Promise<Access> => {
+      throw new Error("connect ECONNREFUSED");
+    });
+
+    const response = await createAccessProxy(getAccess)(request("/prospects"));
+
+    expect(response.headers.get("location")).toBeNull();
+    expect(new URL(response.headers.get("x-middleware-rewrite") ?? "").pathname).toBe(UNAVAILABLE_PATH);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it("affiche la page « indisponible » sans demander la session", async () => {
+    const { getAccess, redirect } = await visit("login", UNAVAILABLE_PATH);
+
+    expect(redirect).toBeNull();
+    expect(getAccess).not.toHaveBeenCalled();
+  });
+});
+

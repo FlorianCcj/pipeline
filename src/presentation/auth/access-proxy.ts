@@ -5,6 +5,8 @@ export const SESSION_COOKIE = "pipeline_session";
 export const LOGIN_PATH = "/connexion";
 export const CHANGE_PASSWORD_PATH = "/mot-de-passe";
 export const HOME_PATH = "/prospects";
+/** Shown when the session cannot be checked, for example when the database does not answer (issue #10). */
+export const UNAVAILABLE_PATH = "/indisponible";
 /** The iCal feed: read by Google Agenda and Outlook without a session, protected by its secret token (D-29). */
 const FEED_PATH = /^\/agenda\/[^/]+\/pipeline\.ics$/;
 
@@ -23,8 +25,16 @@ export function accessRedirect(access: Access, path: string): string | null {
 /** Checks every request against the session before any page renders (lot 2). */
 export function createAccessProxy(getAccess: (token: string | undefined) => Promise<Access>) {
   return async function proxy(request: NextRequest): Promise<NextResponse> {
-    if (FEED_PATH.test(request.nextUrl.pathname)) return NextResponse.next();
-    const access = await getAccess(request.cookies.get(SESSION_COOKIE)?.value);
+    const path = request.nextUrl.pathname;
+    if (path === UNAVAILABLE_PATH || FEED_PATH.test(path)) return NextResponse.next();
+    let access: Access;
+    try {
+      access = await getAccess(request.cookies.get(SESSION_COOKIE)?.value);
+    } catch (error) {
+      // No access without a checked session: show why, keep the address, so that a reload retries.
+      console.error("Accès impossible à vérifier :", error instanceof Error ? error.message : error);
+      return NextResponse.rewrite(new URL(UNAVAILABLE_PATH, request.url));
+    }
     const target = accessRedirect(access, request.nextUrl.pathname);
     return target ? NextResponse.redirect(new URL(target, request.url)) : NextResponse.next();
   };
