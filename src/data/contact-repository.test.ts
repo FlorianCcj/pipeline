@@ -80,6 +80,19 @@ describe.each(implementations)("dépôt des échanges et des contacts planifiés
     expect(await contacts.movePlannedContact(other, "2027-02-01")).toBeNull();
   });
 
+  it("supprime le contact planifié d'un prospect", async () => {
+    const { contacts, prospectIds } = await create();
+    const [id, other] = prospectIds;
+    await contacts.closeExchange(exchange(id));
+    await contacts.closeExchange(exchange(other));
+
+    expect(await contacts.removePlannedContact(id)).toBe(true);
+    expect(await contacts.removePlannedContact(id)).toBe(false);
+
+    expect(await contacts.getPlannedContact(id)).toBeNull();
+    expect((await contacts.listPlannedContacts()).map((c) => c.prospectId)).toEqual([other]);
+  });
+
   it("liste les contacts planifiés par date", async () => {
     const { contacts, prospectIds } = await create();
     const [a, b] = prospectIds;

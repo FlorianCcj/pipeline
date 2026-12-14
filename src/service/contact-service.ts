@@ -1,6 +1,7 @@
 import "server-only";
 import type { ContactRepository, Exchange, PlannedContact, Prospect, ProspectRepository } from "@/data";
 import { isCalendarDate } from "./clock";
+import { isFinal } from "./lifecycle-service";
 import { PROSPECT_NOT_FOUND } from "./prospect-service";
 
 export const EXCHANGE_DATE_REQUIRED = "La date de l'échange est obligatoire.";
@@ -11,6 +12,8 @@ export const NEXT_CONTACT_REQUIRED = "La date du prochain contact est obligatoir
 export const NEXT_CONTACT_INVALID = "Date du prochain contact invalide.";
 export const NEXT_CONTACT_IN_PAST = "Le prochain contact ne peut pas être dans le passé.";
 export const NO_NEXT_CONTACT = "Aucun prochain contact n'est planifié.";
+export const PROSPECT_CLOSED = "Ce prospect est gagné ou perdu : il n'est plus suivi.";
+export const ACTIVE_NEEDS_NEXT_CONTACT = "Un prospect actif garde toujours un prochain contact : changez sa date.";
 
 /** By field: `date`, `note`, `nextContactDate`, `form`. */
 export type ContactErrors = Partial<Record<string, string>>;
@@ -44,9 +47,9 @@ function record(input: unknown): Record<string, unknown> {
 const collator = new Intl.Collator("fr", { sensitivity: "base" });
 
 export function createContactService({ contacts, prospects, today }: Dependencies) {
-  async function findProspect(id: unknown): Promise<string | null> {
+  async function findProspect(id: unknown): Promise<Prospect | null> {
     if (typeof id !== "string" || id.trim() === "" || id.length > 100) return null;
-    return (await prospects.get(id)) ? id : null;
+    return prospects.get(id);
   }
 
   /** A next contact date: required, a real date, today or later. */
@@ -63,8 +66,10 @@ export function createContactService({ contacts, prospects, today }: Dependencie
      * it plans the prospect's next contact, an event of the app's calendar.
      */
     async closeExchange(prospectId: unknown, input: unknown): Promise<CloseExchangeResult> {
-      const id = await findProspect(prospectId);
-      if (!id) return { ok: false, errors: { form: PROSPECT_NOT_FOUND } };
+      const prospect = await findProspect(prospectId);
+      if (!prospect) return { ok: false, errors: { form: PROSPECT_NOT_FOUND } };
+      if (isFinal(prospect.stage)) return { ok: false, errors: { form: PROSPECT_CLOSED } };
+      const id = prospect.id;
 
       const raw = record(input);
       const errors: ContactErrors = {};
@@ -90,21 +95,37 @@ export function createContactService({ contacts, prospects, today }: Dependencie
 
     /** Moves the prospect's next contact to another date (lot 4). */
     async moveNextContact(prospectId: unknown, date: unknown): Promise<MoveNextContactResult> {
-      const id = await findProspect(prospectId);
-      if (!id) return { ok: false, errors: { form: PROSPECT_NOT_FOUND } };
+      const prospect = await findProspect(prospectId);
+      if (!prospect) return { ok: false, errors: { form: PROSPECT_NOT_FOUND } };
+      if (isFinal(prospect.stage)) return { ok: false, errors: { form: PROSPECT_CLOSED } };
 
       const next = checkNextContact(date);
       if (next.error || !next.date) return { ok: false, errors: { date: next.error } };
 
-      const plannedContact = await contacts.movePlannedContact(id, next.date);
+      const plannedContact = await contacts.movePlannedContact(prospect.id, next.date);
       return plannedContact ? { ok: true, plannedContact } : { ok: false, errors: { form: NO_NEXT_CONTACT } };
+    },
+
+    /**
+     * An active prospect always keeps its next contact (lot 5): only a won or lost one can lose it,
+     * and changing its stage already does.
+     */
+    async removeNextContact(prospectId: unknown): Promise<{ ok: true } | { ok: false; errors: ContactErrors }> {
+      const prospect = await findProspect(prospectId);
+      if (!prospect) return { ok: false, errors: { form: PROSPECT_NOT_FOUND } };
+      if (!isFinal(prospect.stage)) return { ok: false, errors: { form: ACTIVE_NEEDS_NEXT_CONTACT } };
+      await contacts.removePlannedContact(prospect.id);
+      return { ok: true };
     },
 
     /** The prospect's exchanges, newest first, and its next contact. */
     async history(prospectId: unknown): Promise<{ exchanges: Exchange[]; nextContact: PlannedContact | null }> {
-      const id = await findProspect(prospectId);
-      if (!id) return { exchanges: [], nextContact: null };
-      const [exchanges, nextContact] = await Promise.all([contacts.listExchanges(id), contacts.getPlannedContact(id)]);
+      const prospect = await findProspect(prospectId);
+      if (!prospect) return { exchanges: [], nextContact: null };
+      const [exchanges, nextContact] = await Promise.all([
+        contacts.listExchanges(prospect.id),
+        contacts.getPlannedContact(prospect.id),
+      ]);
       return { exchanges, nextContact };
     },
 
@@ -116,7 +137,8 @@ export function createContactService({ contacts, prospects, today }: Dependencie
       return planned
         .flatMap((contact) => {
           const prospect = byId.get(contact.prospectId);
-          return prospect ? [{ prospect, date: contact.date, due: contact.date <= day }] : [];
+          // A won or lost prospect is out of the follow-up, even if its event was left behind.
+          return prospect && !isFinal(prospect.stage) ? [{ prospect, date: contact.date, due: contact.date <= day }] : [];
         })
         .sort(
           (a, b) =>

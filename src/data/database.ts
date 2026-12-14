@@ -81,6 +81,8 @@ const MIGRATIONS: string[][] = [
     )`,
     "CREATE INDEX contact_events_by_date ON contact_events (date)",
   ],
+  // 4. Lot 5: the stage of the prospect's life cycle (D-02).
+  ["ALTER TABLE prospects ADD COLUMN stage TEXT NOT NULL DEFAULT 'nouveau'"],
 ];
 
 /** Applies the migrations the database has not seen yet. */

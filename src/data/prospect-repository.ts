@@ -1,13 +1,19 @@
 import "server-only";
 import type { Client, InStatement } from "@libsql/client";
 
+/** The stages of the life cycle, as stored (D-02). The rules between them live in the service. */
+export const PROSPECT_STAGES = ["nouveau", "contacte", "en-discussion", "gagne", "perdu"] as const;
+export type Stage = (typeof PROSPECT_STAGES)[number];
+
 export interface Prospect {
   id: string;
   lastName: string;
   firstName: string | null;
+  stage: Stage;
 }
 
-export type NewProspect = Omit<Prospect, "id">;
+/** A new prospect always starts at the « nouveau » stage. */
+export type NewProspect = Pick<Prospect, "lastName" | "firstName">;
 
 /** The whole sheet of a prospect (lot 3). */
 export interface ProspectDetails extends Prospect {
@@ -17,7 +23,8 @@ export interface ProspectDetails extends Prospect {
   phones: string[];
 }
 
-export type ProspectChanges = Omit<ProspectDetails, "id">;
+/** What the sheet changes: everything but the id and the stage. */
+export type ProspectChanges = Omit<ProspectDetails, "id" | "stage">;
 
 /** Thrown when a repository is asked to write data that does not fit the database. */
 export class InvalidProspectError extends Error {
@@ -61,6 +68,17 @@ function checkNewProspect(input: unknown): NewProspect {
   return { lastName: checkLastName(lastName), firstName: checkOptionalText(firstName, "firstName") };
 }
 
+function checkStage(value: unknown): Stage {
+  if (!PROSPECT_STAGES.includes(value as Stage)) {
+    throw new InvalidProspectError(`stage must be one of ${PROSPECT_STAGES.join(", ")}`);
+  }
+  return value as Stage;
+}
+
+function toStage(value: unknown): Stage {
+  return PROSPECT_STAGES.includes(value as Stage) ? (value as Stage) : "nouveau";
+}
+
 function checkChanges(input: unknown): ProspectChanges {
   const value = record(input);
   const birthDate = checkOptionalText(value.birthDate, "birthDate");
@@ -82,6 +100,8 @@ export interface ProspectRepository {
   get(id: string): Promise<ProspectDetails | null>;
   /** Replaces the whole sheet. Null when the prospect does not exist. */
   update(id: string, changes: ProspectChanges): Promise<ProspectDetails | null>;
+  /** Null when the prospect does not exist. */
+  setStage(id: string, stage: Stage): Promise<Prospect | null>;
   /** Erases the prospect and everything about it. False when it did not exist. */
   remove(id: string): Promise<boolean>;
 }
@@ -104,7 +124,7 @@ export function createSqlProspectRepository(getClient: () => Promise<Client>): P
     const client = await getClient();
     const [prospect, emails, phones] = await client.batch(
       [
-        { sql: "SELECT id, last_name, first_name, birth_date FROM prospects WHERE id = ?", args: [id] },
+        { sql: "SELECT id, last_name, first_name, stage, birth_date FROM prospects WHERE id = ?", args: [id] },
         { sql: "SELECT address FROM prospect_emails WHERE prospect_id = ? ORDER BY position", args: [id] },
         { sql: "SELECT number FROM prospect_phones WHERE prospect_id = ? ORDER BY position", args: [id] },
       ],
@@ -116,6 +136,7 @@ export function createSqlProspectRepository(getClient: () => Promise<Client>): P
       id: String(row.id),
       lastName: String(row.last_name),
       firstName: row.first_name === null ? null : String(row.first_name),
+      stage: toStage(row.stage),
       birthDate: row.birth_date === null ? null : String(row.birth_date),
       emails: emails.rows.map((email) => String(email.address)),
       phones: phones.rows.map((phone) => String(phone.number)),
@@ -124,23 +145,24 @@ export function createSqlProspectRepository(getClient: () => Promise<Client>): P
 
   return {
     async add(input) {
-      const prospect: Prospect = { id: crypto.randomUUID(), ...checkNewProspect(input) };
+      const prospect: Prospect = { id: crypto.randomUUID(), ...checkNewProspect(input), stage: "nouveau" };
       const client = await getClient();
       await client.execute({
-        sql: "INSERT INTO prospects (id, last_name, first_name, created_at) VALUES (?, ?, ?, ?)",
-        args: [prospect.id, prospect.lastName, prospect.firstName, new Date().toISOString()],
+        sql: "INSERT INTO prospects (id, last_name, first_name, stage, created_at) VALUES (?, ?, ?, ?, ?)",
+        args: [prospect.id, prospect.lastName, prospect.firstName, prospect.stage, new Date().toISOString()],
       });
       return prospect;
     },
 
     async list() {
       const client = await getClient();
-      const result = await client.execute("SELECT id, last_name, first_name FROM prospects");
+      const result = await client.execute("SELECT id, last_name, first_name, stage FROM prospects");
       return result.rows
         .map((row) => ({
           id: String(row.id),
           lastName: String(row.last_name),
           firstName: row.first_name === null ? null : String(row.first_name),
+          stage: toStage(row.stage),
         }))
         .sort(byName);
     },
@@ -168,7 +190,19 @@ export function createSqlProspectRepository(getClient: () => Promise<Client>): P
         })),
       ];
       await client.batch(statements, "write");
-      return { id, ...changes };
+      return get(String(id));
+    },
+
+    async setStage(id, input) {
+      const stage = checkStage(input);
+      const client = await getClient();
+      const { rowsAffected } = await client.execute({
+        sql: "UPDATE prospects SET stage = ? WHERE id = ?",
+        args: [stage, String(id)],
+      });
+      if (rowsAffected === 0) return null;
+      const prospect = await get(String(id));
+      return prospect && { id: prospect.id, lastName: prospect.lastName, firstName: prospect.firstName, stage: prospect.stage };
     },
 
     async remove(id) {
@@ -194,7 +228,7 @@ export function createInMemoryProspectRepository(initial: Prospect[] = []): Pros
   const prospects = new Map<string, ProspectDetails>(
     initial.map((prospect) => [prospect.id, { birthDate: null, emails: [], phones: [], ...prospect }]),
   );
-  const summary = ({ id, lastName, firstName }: ProspectDetails): Prospect => ({ id, lastName, firstName });
+  const summary = ({ id, lastName, firstName, stage }: ProspectDetails): Prospect => ({ id, lastName, firstName, stage });
   const copy = (prospect: ProspectDetails): ProspectDetails => ({
     ...prospect,
     emails: [...prospect.emails],
@@ -203,7 +237,7 @@ export function createInMemoryProspectRepository(initial: Prospect[] = []): Pros
 
   return {
     async add(input) {
-      const prospect: Prospect = { id: crypto.randomUUID(), ...checkNewProspect(input) };
+      const prospect: Prospect = { id: crypto.randomUUID(), ...checkNewProspect(input), stage: "nouveau" };
       prospects.set(prospect.id, { ...prospect, birthDate: null, emails: [], phones: [] });
       return prospect;
     },
@@ -219,10 +253,19 @@ export function createInMemoryProspectRepository(initial: Prospect[] = []): Pros
 
     async update(id, input) {
       const changes = checkChanges(input);
-      if (!prospects.has(id)) return null;
-      const updated = { id, ...changes };
+      const current = prospects.get(id);
+      if (!current) return null;
+      const updated = { id, stage: current.stage, ...changes };
       prospects.set(id, copy(updated));
       return copy(updated);
+    },
+
+    async setStage(id, input) {
+      const stage = checkStage(input);
+      const current = prospects.get(id);
+      if (!current) return null;
+      current.stage = stage;
+      return summary(current);
     },
 
     async remove(id) {

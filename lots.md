@@ -14,6 +14,7 @@ Source : `INTENT.md`. Un lot est une chose que l'utilisateur fait de bout en bou
 | 1.5     | 2026-12-14 | Lot 2 livré : critères cochés. |
 | 1.6     | 2026-12-14 | Lot 3 livré : critères cochés. L'effacement couvre toute table qui pointe vers le prospect ; les lots 4 et 6 y ajoutent échanges et événements. |
 | 1.7     | 2026-12-14 | Lot 4 livré : critères cochés. L'effacement d'un prospect couvre ses échanges et son événement. |
+| 1.8     | 2026-12-14 | Lot 5 livré : critères cochés. Passages d'étape précisés dans `DECISIONS.md` (D-27). |
 
 ## Décisions
 
@@ -90,10 +91,10 @@ Sur la fiche, je fais passer le prospect d'une étape à la suivante (D-02). Je 
 
 Critères d'acceptation :
 
-- [ ] Étant donné un prospect à l'étape « Nouveau », quand je le passe à « Contacté », alors la fiche et la liste affichent la nouvelle étape.
-- [ ] Étant donné une liste avec plusieurs étapes, quand je filtre sur une étape, alors seuls ses prospects s'affichent.
-- [ ] Étant donné un prospect avec un prochain contact, quand je le passe à « Perdu », alors son événement est supprimé et il sort de « À contacter ».
-- [ ] Étant donné un prospect actif (ni gagné ni perdu), quand je tente de supprimer son prochain contact, alors c'est refusé.
+- [x] Étant donné un prospect à l'étape « Nouveau », quand je le passe à « Contacté », alors la fiche et la liste affichent la nouvelle étape.
+- [x] Étant donné une liste avec plusieurs étapes, quand je filtre sur une étape, alors seuls ses prospects s'affichent.
+- [x] Étant donné un prospect avec un prochain contact, quand je le passe à « Perdu », alors son événement est supprimé et il sort de « À contacter ».
+- [x] Étant donné un prospect actif (ni gagné ni perdu), quand je tente de supprimer son prochain contact, alors c'est refusé.
 
 ## Lot 6 · Publier les rendez-vous vers Google Calendar et Outlook
 

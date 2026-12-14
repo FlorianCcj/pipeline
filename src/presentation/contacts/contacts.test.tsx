@@ -82,8 +82,8 @@ describe("historique des échanges", () => {
 
 describe("à contacter", () => {
   const contacts = [
-    { prospect: { id: "paul", lastName: "Bernard", firstName: "Paul" }, date: "2026-12-14", due: true },
-    { prospect: { id: "claire", lastName: "Martin", firstName: "Claire" }, date: "2026-12-21", due: false },
+    { prospect: { id: "paul", lastName: "Bernard", firstName: "Paul", stage: "contacte" as const }, date: "2026-12-14", due: true },
+    { prospect: { id: "claire", lastName: "Martin", firstName: "Claire", stage: "nouveau" as const }, date: "2026-12-21", due: false },
   ];
 
   // Lot 4 · critère 2 : le prospect figure à la date de son prochain contact.
@@ -125,6 +125,23 @@ describe("prochain contact", () => {
     expect(screen.getByText("lundi 21 décembre 2026")).toBeTruthy();
     expect((screen.getByLabelText("Nouvelle date") as HTMLInputElement).value).toBe("2026-12-21");
     expect(screen.getByRole("button", { name: "Changer la date" })).toBeTruthy();
+  });
+
+  // Lot 5 · critère 4 : supprimer le prochain contact d'un prospect actif est refusé, avec un message.
+  it("envoie la demande de suppression et affiche son refus", async () => {
+    const message = "Un prospect actif garde toujours un prochain contact : changez sa date.";
+    const action = vi.fn(
+      async (_state: NextContactFormState, formData: FormData): Promise<NextContactFormState> => ({
+        errors: formData.get("intent") === "remove" ? { form: message } : {},
+        saved: false,
+        revision: 1,
+      }),
+    );
+    render(<NextContactForm date="2026-12-21" initialState={initial} action={action} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer le prochain contact" }));
+
+    expect(await screen.findByText(message)).toBeTruthy();
   });
 
   it("affiche le refus renvoyé par le serveur", async () => {

@@ -11,6 +11,8 @@ import {
   NEXT_CONTACT_REQUIRED,
   NO_NEXT_CONTACT,
   NOTE_INVALID,
+  ACTIVE_NEEDS_NEXT_CONTACT,
+  PROSPECT_CLOSED,
 } from "./contact-service";
 import { PROSPECT_NOT_FOUND } from "./prospect-service";
 
@@ -19,9 +21,10 @@ const TODAY = "2026-12-14";
 function setup() {
   const contacts = createInMemoryContactRepository();
   const prospects = createInMemoryProspectRepository([
-    { id: "claire", lastName: "Martin", firstName: "Claire" },
-    { id: "paul", lastName: "Bernard", firstName: "Paul" },
-    { id: "zoe", lastName: "Arnaud", firstName: "Zoé" },
+    { id: "claire", lastName: "Martin", firstName: "Claire", stage: "nouveau" },
+    { id: "paul", lastName: "Bernard", firstName: "Paul", stage: "contacte" },
+    { id: "zoe", lastName: "Arnaud", firstName: "Zoé", stage: "en-discussion" },
+    { id: "julie", lastName: "Petit", firstName: "Julie", stage: "perdu" },
   ]);
   let today = TODAY;
   const service = createContactService({ contacts, prospects, today: () => today });
@@ -29,6 +32,8 @@ function setup() {
   const movePlannedContact = vi.spyOn(contacts, "movePlannedContact");
   return {
     service,
+    contacts,
+    prospects,
     closeExchange,
     movePlannedContact,
     setToday: (date: string) => {
@@ -112,7 +117,11 @@ describe("à contacter", () => {
     await service.closeExchange("claire", exchange({ nextContactDate: "2026-12-21" }));
 
     expect(await service.toContact()).toEqual([
-      { prospect: { id: "claire", lastName: "Martin", firstName: "Claire" }, date: "2026-12-21", due: false },
+      {
+        prospect: { id: "claire", lastName: "Martin", firstName: "Claire", stage: "nouveau" },
+        date: "2026-12-21",
+        due: false,
+      },
     ]);
   });
 
@@ -184,5 +193,44 @@ describe("changement de date du prochain contact", () => {
       errors: { form: PROSPECT_NOT_FOUND },
     });
     expect(movePlannedContact).not.toHaveBeenCalled();
+  });
+});
+
+describe("prospect gagné ou perdu", () => {
+  it("refuse un échange ou un changement de date pour un prospect sorti du suivi", async () => {
+    const { service, closeExchange, movePlannedContact } = setup();
+
+    expect(await service.closeExchange("julie", exchange())).toEqual({ ok: false, errors: { form: PROSPECT_CLOSED } });
+    expect(await service.moveNextContact("julie", "2027-01-04")).toEqual({ ok: false, errors: { form: PROSPECT_CLOSED } });
+    expect(closeExchange).not.toHaveBeenCalled();
+    expect(movePlannedContact).not.toHaveBeenCalled();
+  });
+
+  it("ne liste jamais un prospect sorti du suivi dans « À contacter »", async () => {
+    const { service, contacts, prospects } = setup();
+    await service.closeExchange("claire", exchange());
+    await prospects.setStage("claire", "gagne");
+
+    expect(await service.toContact()).toEqual([]);
+    expect(await contacts.listPlannedContacts()).toHaveLength(1);
+  });
+});
+
+describe("suppression du prochain contact", () => {
+  // Lot 5 · critère 4 : supprimer le prochain contact d'un prospect actif est refusé.
+  it.each(["claire", "paul", "zoe"])("refuse de supprimer le prochain contact d'un prospect actif (%s)", async (id) => {
+    const { service, contacts } = setup();
+    await service.closeExchange(id, exchange());
+    const remove = vi.spyOn(contacts, "removePlannedContact");
+
+    expect(await service.removeNextContact(id)).toEqual({ ok: false, errors: { form: ACTIVE_NEEDS_NEXT_CONTACT } });
+    expect(remove).not.toHaveBeenCalled();
+    expect(await contacts.getPlannedContact(id)).not.toBeNull();
+  });
+
+  it("refuse un prospect introuvable", async () => {
+    const { service } = setup();
+
+    expect(await service.removeNextContact(42)).toEqual({ ok: false, errors: { form: PROSPECT_NOT_FOUND } });
   });
 });

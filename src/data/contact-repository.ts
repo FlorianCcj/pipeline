@@ -32,6 +32,8 @@ export interface ContactRepository {
   movePlannedContact(prospectId: string, date: string): Promise<PlannedContact | null>;
   /** Every planned contact, soonest first. */
   listPlannedContacts(): Promise<PlannedContact[]>;
+  /** False when the prospect had no planned contact. */
+  removePlannedContact(prospectId: string): Promise<boolean>;
 }
 
 /** Thrown when a repository is asked to write data that does not fit the database (D-22). */
@@ -144,6 +146,15 @@ export function createSqlContactRepository(getClient: () => Promise<Client>): Co
       const { rows } = await client.execute("SELECT id, prospect_id, date FROM contact_events ORDER BY date");
       return rows.map(toPlannedContact);
     },
+
+    async removePlannedContact(prospectId) {
+      const client = await getClient();
+      const { rowsAffected } = await client.execute({
+        sql: "DELETE FROM contact_events WHERE prospect_id = ?",
+        args: [String(prospectId)],
+      });
+      return rowsAffected > 0;
+    },
   };
 }
 
@@ -188,6 +199,10 @@ export function createInMemoryContactRepository(): ContactRepository {
 
     async listPlannedContacts() {
       return [...events.values()].sort(byDate).map((event) => ({ ...event }));
+    },
+
+    async removePlannedContact(prospectId) {
+      return events.delete(prospectId);
     },
   };
 }

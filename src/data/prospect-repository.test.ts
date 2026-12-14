@@ -18,6 +18,7 @@ import {
   type NewProspect,
   type ProspectChanges,
   type ProspectRepository,
+  type Stage,
 } from "./prospect-repository";
 
 const changes: ProspectChanges = {
@@ -102,8 +103,8 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
 
     const prospect = await repository.add(withExtra);
 
-    expect(Object.keys(prospect).sort()).toEqual(["firstName", "id", "lastName"]);
-    expect(Object.keys((await repository.list())[0]).sort()).toEqual(["firstName", "id", "lastName"]);
+    expect(Object.keys(prospect).sort()).toEqual(["firstName", "id", "lastName", "stage"]);
+    expect(Object.keys((await repository.list())[0]).sort()).toEqual(["firstName", "id", "lastName", "stage"]);
   });
 
   it("trie la liste par nom puis par prénom", async () => {
@@ -125,6 +126,7 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
       id,
       lastName: "Martin",
       firstName: "Claire",
+      stage: "nouveau",
       birthDate: null,
       emails: [],
       phones: [],
@@ -144,10 +146,17 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
       phones: [],
     });
 
-    const expected = { id, ...changes, lastName: "Durand", emails: ["c@exemple.fr", "a@exemple.fr"], phones: [] };
+    const expected = {
+      id,
+      ...changes,
+      lastName: "Durand",
+      stage: "nouveau",
+      emails: ["c@exemple.fr", "a@exemple.fr"],
+      phones: [],
+    };
     expect(updated).toEqual(expected);
     expect(await repository.get(id)).toEqual(expected);
-    expect(await repository.list()).toEqual([{ id, lastName: "Durand", firstName: "Claire" }]);
+    expect(await repository.list()).toEqual([{ id, lastName: "Durand", firstName: "Claire", stage: "nouveau" }]);
   });
 
   it("ne modifie rien pour un identifiant inconnu", async () => {
@@ -185,6 +194,30 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
       repository.update(id, { ...changes, ...malformed } as unknown as ProspectChanges),
     ).rejects.toThrow(InvalidProspectError);
     expect(await repository.get(id)).toEqual(before);
+  });
+
+  it("place un nouveau prospect à l'étape Nouveau", async () => {
+    const repository = await create();
+
+    expect(await repository.add({ lastName: "Martin", firstName: null })).toMatchObject({ stage: "nouveau" });
+  });
+
+  it("change l'étape d'un prospect", async () => {
+    const repository = await create();
+    const { id } = await repository.add({ lastName: "Martin", firstName: "Claire" });
+
+    expect(await repository.setStage(id, "contacte")).toMatchObject({ id, stage: "contacte" });
+    expect(await repository.get(id)).toMatchObject({ stage: "contacte" });
+    expect(await repository.list()).toMatchObject([{ id, stage: "contacte" }]);
+    expect(await repository.setStage("inconnu", "contacte")).toBeNull();
+  });
+
+  it.each(["gagnee", "", 3, null])("refuse d'écrire l'étape %j, et ne change rien", async (stage) => {
+    const repository = await create();
+    const { id } = await repository.add({ lastName: "Martin", firstName: "Claire" });
+
+    await expect(repository.setStage(id, stage as unknown as Stage)).rejects.toThrow(InvalidProspectError);
+    expect(await repository.get(id)).toMatchObject({ stage: "nouveau" });
   });
 
   // Issue #9 : les noms accentués se trient à la française, quelle que soit l'implémentation.

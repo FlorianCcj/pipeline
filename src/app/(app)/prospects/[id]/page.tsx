@@ -11,8 +11,10 @@ import { ExchangeForm } from "@/presentation/contacts/exchange-form";
 import { ExchangeList } from "@/presentation/contacts/exchange-list";
 import { emptyExchangeForm } from "@/presentation/contacts/exchange-state";
 import { NextContactForm } from "@/presentation/contacts/next-contact-form";
-import { contactService, prospectService, today } from "@/service";
+import { StageControl } from "@/presentation/prospects/stage-control";
+import { allowedStages, contactService, isFinal, prospectService, today } from "@/service";
 import {
+  changeStage,
   closeExchange,
   deleteProspect,
   moveNextContact,
@@ -49,21 +51,35 @@ async function ProspectSheet({ params }: { params: Promise<{ id: string }> }) {
       <h1 className="text-3xl font-semibold text-foreground">{prospectName(prospect)}</h1>
       <ProspectSheetForm initialState={initialSheetState(prospect)} action={updateProspect.bind(null, prospect.id)} />
       <section className="flex flex-col gap-4 border-t border-rule pt-6">
-        <h2 className="text-xl font-semibold text-foreground">Prochain contact</h2>
-        {nextContact ? (
-          <NextContactForm
-            date={nextContact.date}
-            initialState={{ errors: {}, saved: false, revision: 0 }}
-            action={moveNextContact.bind(null, prospect.id)}
-          />
-        ) : (
-          <p className="text-muted-foreground">Aucun prochain contact planifié : clôturez un échange pour en prévoir un.</p>
-        )}
+        <h2 className="text-xl font-semibold text-foreground">Étape</h2>
+        <StageControl
+          key={prospect.stage}
+          stage={prospect.stage}
+          allowed={allowedStages(prospect.stage)}
+          initialState={{ errors: {} }}
+          action={changeStage.bind(null, prospect.id)}
+        />
       </section>
-      <section className="flex flex-col gap-4 border-t border-rule pt-6">
-        <h2 className="text-xl font-semibold text-foreground">Nouvel échange</h2>
-        <ExchangeForm initialState={emptyExchangeForm(today())} action={closeExchange.bind(null, prospect.id)} />
-      </section>
+      {isFinal(prospect.stage) ? null : (
+        <>
+          <section className="flex flex-col gap-4 border-t border-rule pt-6">
+            <h2 className="text-xl font-semibold text-foreground">Prochain contact</h2>
+            {nextContact ? (
+              <NextContactForm
+                date={nextContact.date}
+                initialState={{ errors: {}, saved: false, revision: 0 }}
+                action={moveNextContact.bind(null, prospect.id)}
+              />
+            ) : (
+              <p className="text-muted-foreground">Aucun prochain contact planifié : clôturez un échange pour en prévoir un.</p>
+            )}
+          </section>
+          <section className="flex flex-col gap-4 border-t border-rule pt-6">
+            <h2 className="text-xl font-semibold text-foreground">Nouvel échange</h2>
+            <ExchangeForm initialState={emptyExchangeForm(today())} action={closeExchange.bind(null, prospect.id)} />
+          </section>
+        </>
+      )}
       <section className="flex flex-col gap-4 border-t border-rule pt-6">
         <h2 className="text-xl font-semibold text-foreground">Échanges</h2>
         <ExchangeList exchanges={exchanges} />

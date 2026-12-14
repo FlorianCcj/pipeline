@@ -18,18 +18,18 @@ describe("liste des prospects", () => {
     render(
       <ProspectList
         prospects={[
-          { id: "1", lastName: "Martin", firstName: "Claire" },
-          { id: "2", lastName: "Bernard", firstName: null },
+          { id: "1", lastName: "Martin", firstName: "Claire", stage: "nouveau" },
+          { id: "2", lastName: "Bernard", firstName: null, stage: "nouveau" },
         ]}
       />,
     );
 
-    const items = screen.getAllByRole("listitem").map((item) => item.textContent);
-    expect(items).toEqual(["Martin Claire", "Bernard"]);
+    const names = screen.getAllByRole("link").map((link) => link.textContent);
+    expect(names).toEqual(["Martin Claire", "Bernard"]);
   });
 
   it("ouvre la fiche de chaque prospect", () => {
-    render(<ProspectList prospects={[{ id: "abc", lastName: "Martin", firstName: "Claire" }]} />);
+    render(<ProspectList prospects={[{ id: "abc", lastName: "Martin", firstName: "Claire", stage: "nouveau" }]} />);
 
     expect(screen.getByRole("link", { name: "Martin Claire" }).getAttribute("href")).toBe("/prospects/abc");
   });

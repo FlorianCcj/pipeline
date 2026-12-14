@@ -108,6 +108,7 @@ describe("fiche d'un prospect", () => {
       id,
       lastName: "Martin",
       firstName: "Claire-Marie",
+      stage: "nouveau",
       birthDate: "1985-04-12",
       emails: ["claire@exemple.fr"],
       phones: ["06 12 34 56 78"],

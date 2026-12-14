@@ -37,6 +37,7 @@ describe("migrations", () => {
       id: "p1",
       lastName: "Martin",
       firstName: "Claire",
+      stage: "nouveau",
       birthDate: null,
       emails: [],
       phones: [],

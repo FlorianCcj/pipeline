@@ -4,6 +4,7 @@ import { readAuthConfig } from "./auth-config";
 import { createAuthService, type AuthService } from "./auth-service";
 import { readAppConfig, todayIn } from "./clock";
 import { createContactService } from "./contact-service";
+import { createLifecycleService } from "./lifecycle-service";
 import { createProspectService } from "./prospect-service";
 
 /** Today's calendar date in APP_TIME_ZONE, read on each call. */
@@ -12,6 +13,8 @@ const today = () => todayIn(readAppConfig().timeZone, new Date());
 // Wires the services to the repositories chosen by the data layer.
 export const prospectService = createProspectService(prospectRepository, { today });
 export const contactService = createContactService({ contacts: contactRepository, prospects: prospectRepository, today });
+export const lifecycleService = createLifecycleService({ prospects: prospectRepository, contacts: contactRepository });
+export { allowedStages, isFinal } from "./lifecycle-service";
 
 /** Today's calendar date in APP_TIME_ZONE, for default form values. */
 export { today };
@@ -24,7 +27,7 @@ export function getAuthService(): AuthService {
   return authService;
 }
 
-export type { Exchange, PlannedContact, Prospect, ProspectDetails } from "@/data";
+export type { Exchange, PlannedContact, Prospect, ProspectDetails, Stage } from "@/data";
 export type { ContactErrors, ContactToMake } from "./contact-service";
 export type {
   AddProspectResult,

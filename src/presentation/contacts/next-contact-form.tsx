@@ -35,9 +35,12 @@ export function NextContactForm({
         <div key={`${state.revision}-${date}`}>
           <Field id="next-contact-date" name="date" label="Nouvelle date" type="date" defaultValue={date} error={state.errors.date} />
         </div>
-        <div>
-          <Button type="submit" variant="outline" disabled={pending}>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" name="intent" value="move" variant="outline" disabled={pending}>
             Changer la date
+          </Button>
+          <Button type="submit" name="intent" value="remove" variant="ghost" disabled={pending}>
+            Supprimer le prochain contact
           </Button>
         </div>
       </form>

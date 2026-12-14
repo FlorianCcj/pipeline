@@ -4,10 +4,11 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { emptyExchangeForm, type ExchangeFormState } from "@/presentation/contacts/exchange-state";
 import type { NextContactFormState } from "@/presentation/contacts/next-contact-form";
+import type { StageFormState } from "@/presentation/prospects/stage-control";
 import type { ProspectFormState } from "@/presentation/prospects/prospect-form";
 import type { ProspectSheetFormState } from "@/presentation/prospects/prospect-sheet";
 import { sheetValues } from "@/presentation/prospects/sheet-values";
-import { contactService, prospectService, today } from "@/service";
+import { contactService, lifecycleService, prospectService, today } from "@/service";
 import { requireAccess } from "@/app/auth-actions";
 
 // Server Actions (D-17): run on the server. The service checks every input (D-22).
@@ -95,7 +96,10 @@ export async function moveNextContact(
   formData: FormData,
 ): Promise<NextContactFormState> {
   await requireAccess();
-  const result = await contactService.moveNextContact(prospectId, text(formData, "date"));
+  const result =
+    formData.get("intent") === "remove"
+      ? await contactService.removeNextContact(prospectId)
+      : await contactService.moveNextContact(prospectId, text(formData, "date"));
   const revision = (Number(previous?.revision) || 0) + 1;
 
   if (!result.ok) {
@@ -103,4 +107,17 @@ export async function moveNextContact(
   }
   refresh();
   return { errors: {}, saved: true, revision };
+}
+
+/** Moves the prospect along its life cycle (lot 5). */
+export async function changeStage(
+  prospectId: string,
+  _previous: StageFormState,
+  formData: FormData,
+): Promise<StageFormState> {
+  await requireAccess();
+  const result = await lifecycleService.changeStage(prospectId, formData.get("stage"));
+  if (!result.ok) return { errors: result.errors };
+  refresh();
+  return { errors: {} };
 }

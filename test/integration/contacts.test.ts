@@ -70,7 +70,7 @@ describe("échanges et prochains contacts", () => {
     const app = await startApp();
 
     expect(await app.contactService.toContact()).toEqual([
-      { prospect: { id, lastName: "Martin", firstName: "Claire" }, date: "2026-12-21", due: false },
+      { prospect: { id, lastName: "Martin", firstName: "Claire", stage: "nouveau" }, date: "2026-12-21", due: false },
     ]);
   });
 

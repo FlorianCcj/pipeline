@@ -8,7 +8,7 @@ Lis INTENT.md avant tout travail.
 
 ## État du projet
 
-Architecture en 3 couches. Lot 1 livré : ajout et liste des prospects (`/prospects`, `/` y redirige), base SQLite via `@libsql/client`. Lot 2 livré : connexion par mot de passe unique (`/connexion`, `/mot-de-passe`), selon `AUTH_MODE`. Lot 3 livré : fiche prospect (`/prospects/[id]`) avec date de naissance, mails, téléphones et effacement. Lot 4 livré : échanges et prochain contact sur la fiche, vue « À contacter » (`/a-contacter`). Les pages de l'app sont dans le groupe de routes `src/app/(app)/` (navigation et déconnexion dans son layout). Le produit à construire est décrit dans `INTENT.md` : c'est la source de vérité des exigences tant qu'il n'existe pas de specs (CDC/TAD/CDR/ADR). Lis-le avant toute proposition.
+Architecture en 3 couches. Lot 1 livré : ajout et liste des prospects (`/prospects`, `/` y redirige), base SQLite via `@libsql/client`. Lot 2 livré : connexion par mot de passe unique (`/connexion`, `/mot-de-passe`), selon `AUTH_MODE`. Lot 3 livré : fiche prospect (`/prospects/[id]`) avec date de naissance, mails, téléphones et effacement. Lot 4 livré : échanges et prochain contact sur la fiche, vue « À contacter » (`/a-contacter`). Les pages de l'app sont dans le groupe de routes `src/app/(app)/` (navigation et déconnexion dans son layout). Lot 5 livré : étapes du cycle de vie sur la fiche, filtre de la liste par étape (`?etape=`). Le produit à construire est décrit dans `INTENT.md` : c'est la source de vérité des exigences tant qu'il n'existe pas de specs (CDC/TAD/CDR/ADR). Lis-le avant toute proposition.
 
 Le découpage en lots validé, avec ses critères d'acceptation et sa table de décisions (D-xx), est dans `lots.md`. Les lots se livrent dans l'ordre.
 
