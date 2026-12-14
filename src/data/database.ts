@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient, type Client } from "@libsql/client";
+import { env, type EnvReader } from "@/config";
 
 export interface DatabaseConfig {
   url: string;
@@ -9,12 +10,11 @@ export interface DatabaseConfig {
 /** Local SQLite file used when DATABASE_URL is not set (see .env.example). */
 export const DEFAULT_DATABASE_URL = "file:pipeline.db";
 
-export function readDatabaseConfig(
-  env: Record<string, string | undefined> = process.env,
-): DatabaseConfig {
+/** Picks from the environment only what the database needs. */
+export function readDatabaseConfig(reader: EnvReader = env): DatabaseConfig {
   return {
-    url: env.DATABASE_URL || DEFAULT_DATABASE_URL,
-    authToken: env.DATABASE_AUTH_TOKEN || undefined,
+    url: reader.get("DATABASE_URL") ?? DEFAULT_DATABASE_URL,
+    authToken: reader.get("DATABASE_AUTH_TOKEN"),
   };
 }
 

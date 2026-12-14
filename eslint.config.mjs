@@ -17,8 +17,8 @@ const eslintConfig = defineConfig([
   // Layer boundaries: presentation -> service -> data.
   layerRule(
     ["src/app/**", "src/presentation/**"],
-    ["@/data", "@/data/*", "**/data", "**/data/*"],
-    "Presentation must not access the data layer: go through the service layer.",
+    ["@/data", "@/data/*", "**/data", "**/data/*", "@/config", "@/config/*"],
+    "Presentation must not access the data layer nor the environment: go through the service layer.",
   ),
   layerRule(
     ["src/service/**"],
@@ -29,6 +29,11 @@ const eslintConfig = defineConfig([
     ["src/data/**"],
     ["@/app/*", "@/presentation", "@/presentation/*", "**/presentation/*", "@/service", "@/service/*", "**/service/*"],
     "The data layer must not depend on upper layers.",
+  ),
+  layerRule(
+    ["src/config/**"],
+    ["@/app/*", "@/presentation", "@/presentation/*", "@/service", "@/service/*", "@/data", "@/data/*"],
+    "The configuration module must not depend on any layer.",
   ),
   // Override default ignores of eslint-config-next.
   globalIgnores([

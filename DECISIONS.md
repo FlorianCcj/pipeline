@@ -7,6 +7,7 @@ Les décisions produit liées aux lots sont dans `lots.md` (D-01 à D-13). Celle
 | Version | Date       | Changement                                    |
 | ------- | ---------- | --------------------------------------------- |
 | 1.0     | 2026-12-13 | Décisions prises en préparant le lot 1 (D-14 à D-19). |
+| 1.1     | 2026-12-14 | D-20 : lecture des variables d'environnement par `src/config/`. |
 
 ## Décisions
 
@@ -18,3 +19,4 @@ Les décisions produit liées aux lots sont dans `lots.md` (D-01 à D-13). Celle
 | D-17 | Les écritures passent par des Server Actions (`"use server"`) de la couche présentation, qui appellent le service. Pas de route d'API. Une action est un point d'entrée HTTP public : le service valide toutes les entrées. | Validée |
 | D-18 | Accès à la base par `@libsql/client`, sans ORM : fichier SQLite en local et en test, Turso en production. Configuration : `DATABASE_URL` (défaut `file:pipeline.db`) et `DATABASE_AUTH_TOKEN` (facultatif), documentés dans `.env.example`. | Validée |
 | D-19 | Le schéma est créé au premier accès à la base (`CREATE TABLE IF NOT EXISTS`). Un outil de migration viendra quand un lot devra modifier une table existante. | Validée |
+| D-20 | `src/config/` est le seul code qui lit `process.env` : `env.get` (valeur nettoyée, vide = absente) et `env.require` (erreur qui nomme la variable). Chaque couche garde sa fonction qui ne prend que ses variables et pose ses valeurs par défaut (`readDatabaseConfig` dans `src/data/`). La présentation n'importe pas `@/config` (règle ESLint). | Validée |

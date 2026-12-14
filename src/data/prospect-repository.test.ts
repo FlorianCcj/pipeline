@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Client } from "@libsql/client";
 import { afterEach, describe, expect, it } from "vitest";
+import { createEnvReader } from "@/config/env";
 import {
   DEFAULT_DATABASE_URL,
   migrate,
@@ -82,16 +83,19 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
 
 describe("configuration de la base", () => {
   it("utilise un fichier SQLite local par défaut", () => {
-    expect(readDatabaseConfig({})).toEqual({ url: DEFAULT_DATABASE_URL, authToken: undefined });
+    expect(readDatabaseConfig(createEnvReader({}))).toEqual({ url: DEFAULT_DATABASE_URL, authToken: undefined });
     expect(DEFAULT_DATABASE_URL).toBe("file:pipeline.db");
   });
 
   // Lot 1 · critère 4 : passer à une base managée ne change que la configuration.
   it("lit l'URL et le jeton d'une base managée dans l'environnement", () => {
-    const config = readDatabaseConfig({
-      DATABASE_URL: "https://pipeline-example.turso.io",
-      DATABASE_AUTH_TOKEN: "token",
-    });
+    const config = readDatabaseConfig(
+      createEnvReader({
+        DATABASE_URL: "https://pipeline-example.turso.io",
+        DATABASE_AUTH_TOKEN: "token",
+        AUTH_PASSWORD: "not-for-the-database",
+      }),
+    );
 
     expect(config).toEqual({ url: "https://pipeline-example.turso.io", authToken: "token" });
   });
