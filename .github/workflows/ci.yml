@@ -30,7 +30,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Lint (ESLint: layer and presentation rules)
+      - name: Lint (ESLint, layer and presentation rules)
         run: pnpm lint
 
       - name: Tests
