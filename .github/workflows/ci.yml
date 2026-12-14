@@ -1,0 +1,49 @@
+# Lint, tests and build on every pull request and on pushes to dev and main (#12).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: lint, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm version comes from the packageManager field of package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint (ESLint, layer rules)
+        run: pnpm lint
+
+      - name: Presentation rules (no hard-coded colors, no raw controls)
+        run: |
+          if grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(|\b(bg|text|border|ring|fill|stroke)-(white|black|(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3})\b" src/app src/presentation --include=*.tsx --exclude-dir=ui; then
+            echo "Hard-coded color found outside src/presentation/components/ui (see .claude/rules/presentation.md)"; exit 1
+          fi
+          if grep -rnE "<(button|input|select|textarea)\b" src/app src/presentation --include=*.tsx --exclude-dir=ui; then
+            echo "Raw form control found outside src/presentation/components/ui (see .claude/rules/presentation.md)"; exit 1
+          fi
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Build (includes type checking)
+        run: pnpm build

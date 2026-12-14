@@ -42,6 +42,8 @@ pnpm test     # Vitest, une passe (vitest run)
 pnpm exec vitest src/service/prospect-service.test.ts  # un seul fichier, en mode watch
 ```
 
+CI : `.github/workflows/ci.yml` lance le lint, les `grep` de `presentation.md`, les tests et le build sur chaque PR et sur chaque push vers `dev` et `main`. Le check `lint, test, build` est exigé avant toute fusion dans `main` (D-21).
+
 ## Architecture en couches
 
 Sens des dépendances : présentation → service → données. Rien ne remonte.
