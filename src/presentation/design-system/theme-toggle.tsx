@@ -1,17 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { Button } from "@/presentation/components/ui/button";
 
 type Theme = "light" | "dark";
 
+/** The theme is the `dark` class on <html>, set by the system (issue #15) or by these buttons. */
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+
+const currentTheme = (): Theme => (document.documentElement.classList.contains("dark") ? "dark" : "light");
+
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("light");
+  const theme = useSyncExternalStore<Theme>(subscribe, currentTheme, () => "light");
 
   function apply(next: Theme) {
     document.documentElement.classList.toggle("dark", next === "dark");
-    setTheme(next);
   }
 
   return (

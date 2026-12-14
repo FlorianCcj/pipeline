@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible, Zilla_Slab } from "next/font/google";
+import { SYSTEM_THEME_SCRIPT } from "@/presentation/theme/system-theme";
 import "./globals.css";
 
 // Fiche design system: Atkinson Hyperlegible for text, Zilla Slab for headings. Code uses the system
@@ -26,7 +27,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="fr"
       className={`${fontSans.variable} ${fontDisplay.variable} h-full antialiased`}
+      // The theme script adds the `dark` class before React hydrates (issue #15).
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
