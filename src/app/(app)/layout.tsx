@@ -19,6 +19,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Link href="/a-contacter" className={NAV_LINK}>
             À contacter
           </Link>
+          <Link href="/calendriers" className={NAV_LINK}>
+            Calendriers
+          </Link>
           <div className="ml-auto">
             <Suspense>
               <LogoutButton />

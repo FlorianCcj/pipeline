@@ -1,4 +1,5 @@
 import { readAuthConfig } from "@/service/auth-config";
+import { checkCalendarConfig } from "@/service";
 import { readAppConfig } from "@/service/clock";
 
 /**
@@ -9,6 +10,7 @@ export function checkStartup(): void {
   try {
     readAuthConfig();
     readAppConfig();
+    checkCalendarConfig();
   } catch (error) {
     console.error(`Pipeline ne démarre pas. ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);

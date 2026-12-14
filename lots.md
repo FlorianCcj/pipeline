@@ -15,6 +15,7 @@ Source : `INTENT.md`. Un lot est une chose que l'utilisateur fait de bout en bou
 | 1.6     | 2026-12-14 | Lot 3 livré : critères cochés. L'effacement couvre toute table qui pointe vers le prospect ; les lots 4 et 6 y ajoutent échanges et événements. |
 | 1.7     | 2026-12-14 | Lot 4 livré : critères cochés. L'effacement d'un prospect couvre ses échanges et son événement. |
 | 1.8     | 2026-12-14 | Lot 5 livré : critères cochés. Passages d'étape précisés dans `DECISIONS.md` (D-27). |
+| 1.9     | 2026-12-14 | Lot 6 livré : critères cochés, prouvés avec de faux calendriers ; essai réel à faire avec les clients OAuth Google et Microsoft. Publication précisée dans `DECISIONS.md` (D-28). |
 
 ## Décisions
 
@@ -102,11 +103,11 @@ Je connecte une fois mon compte Google et mon compte Outlook. Ensuite, chaque cr
 
 Critères d'acceptation :
 
-- [ ] Étant donné un calendrier connecté, quand je planifie un prochain contact, alors un événement apparaît à cette date dans le calendrier externe.
-- [ ] Étant donné un événement publié, quand je change sa date dans l'app, alors l'événement externe est déplacé.
-- [ ] Étant donné un événement publié, quand il est supprimé dans l'app, alors il disparaît du calendrier externe.
-- [ ] Étant donné un événement publié, quand je l'ouvre dans le calendrier externe, alors il ne contient ni nom ni coordonnée, seulement un titre générique et le lien vers la fiche.
-- [ ] Étant donné un événement modifié dans le calendrier externe, quand je rouvre l'app, alors l'app n'a pas changé (sens unique).
+- [x] Étant donné un calendrier connecté, quand je planifie un prochain contact, alors un événement apparaît à cette date dans le calendrier externe.
+- [x] Étant donné un événement publié, quand je change sa date dans l'app, alors l'événement externe est déplacé.
+- [x] Étant donné un événement publié, quand il est supprimé dans l'app, alors il disparaît du calendrier externe.
+- [x] Étant donné un événement publié, quand je l'ouvre dans le calendrier externe, alors il ne contient ni nom ni coordonnée, seulement un titre générique et le lien vers la fiche.
+- [x] Étant donné un événement modifié dans le calendrier externe, quand je rouvre l'app, alors l'app n'a pas changé (sens unique).
 
 ## Hors périmètre
 
