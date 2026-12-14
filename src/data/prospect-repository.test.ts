@@ -2,10 +2,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Client } from "@libsql/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEnvReader } from "@/config/env";
 import {
   DEFAULT_DATABASE_URL,
+  lazyDatabase,
   migrate,
   openDatabase,
   readDatabaseConfig,
@@ -106,5 +107,32 @@ describe("configuration de la base", () => {
     cleanups.push(() => client.close());
 
     expect(client.protocol).toBe("http");
+  });
+});
+
+describe("ouverture de la base", () => {
+  const client = {} as Client;
+
+  it("ouvre la base au premier appel puis réutilise la même connexion", async () => {
+    const open = vi.fn(async () => client);
+    const getDatabase = lazyDatabase(open);
+
+    expect(open).not.toHaveBeenCalled();
+    expect(await getDatabase()).toBe(client);
+    expect(await getDatabase()).toBe(client);
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  // Issue #8 : un échec d'ouverture ne doit pas bloquer l'app jusqu'au prochain démarrage.
+  it("réessaie d'ouvrir la base après un échec", async () => {
+    const open = vi
+      .fn<() => Promise<Client>>()
+      .mockRejectedValueOnce(new Error("base injoignable"))
+      .mockResolvedValue(client);
+    const getDatabase = lazyDatabase(open);
+
+    await expect(getDatabase()).rejects.toThrow("base injoignable");
+    expect(await getDatabase()).toBe(client);
+    expect(open).toHaveBeenCalledTimes(2);
   });
 });

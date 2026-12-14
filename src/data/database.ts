@@ -36,3 +36,18 @@ const SCHEMA = [
 export async function migrate(client: Client): Promise<void> {
   await client.batch(SCHEMA, "write");
 }
+
+/**
+ * Opens the database on first call, then reuses the same connection.
+ * A failed opening is forgotten, so the next call tries again (#8).
+ */
+export function lazyDatabase(open: () => Promise<Client>): () => Promise<Client> {
+  let database: Promise<Client> | undefined;
+  return () => {
+    database ??= open().catch((error: unknown) => {
+      database = undefined;
+      throw error;
+    });
+    return database;
+  };
+}
