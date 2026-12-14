@@ -6,9 +6,8 @@ import {
   createInMemoryContactRepository,
   createSqlContactRepository,
   InvalidContactError,
-  type ContactRepository,
-  type NewExchange,
 } from "./contact-repository";
+import { type ContactRepository, type NewExchange } from "@/domain";
 import { migrate, openDatabase } from "./database";
 import { createSqlProspectRepository } from "./prospect-repository";
 

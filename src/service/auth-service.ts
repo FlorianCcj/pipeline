@@ -1,5 +1,5 @@
 import "server-only";
-import type { AuthRepository } from "@/data";
+import type { AuthRepository } from "@/domain";
 import type { AuthConfig, AuthMode } from "./auth-config";
 import { hashPassword, hashToken, newSessionToken, sameText, verifyPassword } from "./password";
 

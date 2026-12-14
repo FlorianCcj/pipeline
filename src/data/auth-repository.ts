@@ -1,26 +1,7 @@
 import "server-only";
 import type { Client } from "@libsql/client";
+import type { AuthRepository, StoredPassword, StoredSession } from "@/domain";
 
-/** The password chosen by the user, stored hashed (rotation mode). */
-export interface StoredPassword {
-  hash: string;
-  changedAt: Date;
-}
-
-/** An open session: only the hash of its token is stored. */
-export interface StoredSession {
-  tokenHash: string;
-  expiresAt: Date;
-}
-
-export interface AuthRepository {
-  getPassword(): Promise<StoredPassword | null>;
-  /** Replaces the stored password. */
-  savePassword(password: StoredPassword): Promise<void>;
-  addSession(session: StoredSession): Promise<void>;
-  findSession(tokenHash: string): Promise<StoredSession | null>;
-  removeSession(tokenHash: string): Promise<void>;
-}
 
 /** Thrown when a repository is asked to write data that does not fit the database (D-22). */
 export class InvalidAuthDataError extends Error {

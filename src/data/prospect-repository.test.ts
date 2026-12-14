@@ -15,11 +15,8 @@ import {
   createInMemoryProspectRepository,
   createSqlProspectRepository,
   InvalidProspectError,
-  type NewProspect,
-  type ProspectChanges,
-  type ProspectRepository,
-  type Stage,
 } from "./prospect-repository";
+import { type NewProspect, type ProspectChanges, type ProspectRepository, type Stage } from "@/domain";
 
 const changes: ProspectChanges = {
   lastName: "Martin",

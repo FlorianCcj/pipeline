@@ -8,6 +8,7 @@ const PRESENTATION = ["@/app/*", "@/presentation", "@/presentation/*", "**/prese
 const SERVICE = ["@/service", "@/service/*", "**/service/*"];
 const DATA = ["@/data", "@/data/*", "**/data", "**/data/*"];
 const CONFIG = ["@/config", "@/config/*"];
+const DOMAIN = ["@/domain", "@/domain/*", "**/domain", "**/domain/*"];
 const FRAMEWORK = ["react", "react/*", "react-dom", "react-dom/*", "next", "next/*"];
 const DATABASE_CLIENTS = ["@libsql/*", "better-sqlite3", "drizzle-orm", "drizzle-orm/*", "@prisma/*", "kysely"];
 
@@ -29,7 +30,10 @@ const eslintConfig = defineConfig([
   layerRule(
     ["src/app/**", "src/presentation/**", "src/proxy.ts", "src/instrumentation.ts", "src/instrumentation-node.ts"],
     [
-      { group: [...DATA, ...CONFIG], message: "Presentation must not access the data layer nor the environment: go through the service layer." },
+      {
+        group: [...DATA, ...CONFIG, ...DOMAIN],
+        message: "Presentation must not access the data layer, the model nor the environment: go through the service layer.",
+      },
       NO_DATABASE_CLIENT,
     ],
   ),
@@ -38,6 +42,36 @@ const eslintConfig = defineConfig([
     [
       { group: PRESENTATION, message: "The service layer must not depend on presentation." },
       { group: FRAMEWORK, message: "The service layer is pure code: no React nor Next.js." },
+      NO_DATABASE_CLIENT,
+    ],
+  ),
+  // Services take the model from @/domain and receive their repositories by injection (D-31):
+  // only index.ts, which wires them, and the tests, which use in-memory repositories, import @/data.
+  {
+    files: ["src/service/**"],
+    ignores: ["src/service/index.ts", "src/service/**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: PRESENTATION, message: "The service layer must not depend on presentation." },
+            { group: FRAMEWORK, message: "The service layer is pure code: no React nor Next.js." },
+            NO_DATABASE_CLIENT,
+            { group: DATA, message: "Take the model from @/domain; repositories come by injection (D-31)." },
+          ],
+        },
+      ],
+    },
+  },
+  layerRule(
+    ["src/domain/**"],
+    [
+      {
+        group: [...PRESENTATION, ...SERVICE, ...DATA, ...CONFIG],
+        message: "The model must not depend on any layer (D-31).",
+      },
+      { group: FRAMEWORK, message: "The model is pure declarations: no React nor Next.js." },
       NO_DATABASE_CLIENT,
     ],
   ),

@@ -6,10 +6,8 @@ import {
   createInMemoryAuthRepository,
   createSqlAuthRepository,
   InvalidAuthDataError,
-  type AuthRepository,
-  type StoredPassword,
-  type StoredSession,
 } from "./auth-repository";
+import { type AuthRepository, type StoredPassword, type StoredSession } from "@/domain";
 import { migrate, openDatabase } from "./database";
 
 const cleanups: Array<() => void> = [];

@@ -7,7 +7,7 @@ paths:
 
 - Le service porte les règles métier de `INTENT.md`, par exemple : pas de clôture d'entretien sans date de prochain contact, ou la rotation du mot de passe tous les 3 mois.
 - C'est du code pur : pas d'import de React, de Next.js, ni de `@/presentation`. Il commence par `import "server-only"`.
-- Il ne connaît pas la base : il reçoit ses dépôts par injection (`createXService(repository)`) et ne dépend que de leurs interfaces (types de `@/data`).
+- Il ne connaît pas la base : il reçoit ses dépôts par injection (`createXService(repository)`) et ne dépend que de leurs interfaces, prises dans `src/domain/` avec le modèle. Seul `src/service/index.ts`, qui branche les dépôts, importe `@/data` (D-31).
 - Les tests s'écrivent avant le code. On écrit d'abord `x-service.test.ts`, on le lance et on le voit échouer pour la bonne raison, puis on écrit le code qui le fait passer. Chaque règle métier a au moins un test, cas d'erreur compris.
 - Les tests utilisent un faux dépôt en mémoire, jamais une vraie base.
 - Ne fais jamais confiance aux données envoyées par la présentation (formulaires, Server Actions, paramètres d'URL) : ce sont des entrées HTTP qu'un client peut forger, et les types TypeScript ne protègent rien à l'exécution. Avant toute règle métier, le service vérifie à l'exécution le type, la présence et le format de chaque valeur, ignore les champs inattendus, et renvoie une erreur explicite sinon (D-22).

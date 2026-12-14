@@ -6,7 +6,7 @@ paths:
 # Couche données
 
 - C'est la seule couche qui parle à la base. Le client de base (SQLite en local et en test, service managé type Turso en production) n'est importé que dans `src/data/`.
-- Elle expose des dépôts, sous forme d'interface et d'implémentation. Elle ne contient aucune règle métier : celles-ci vivent dans le service.
+- Elle implémente les dépôts dont les interfaces, avec le modèle (`Prospect`, `Exchange`…), sont déclarées dans `src/domain/` (D-31). Elle ne contient aucune règle métier : celles-ci vivent dans le service.
 - `src/data/index.ts` est le seul fichier qui choisit l'implémentation à partir de la configuration. Passer à une base managée ne modifie que cette couche et sa configuration (critère d'acceptation de `INTENT.md`).
 - Chaque fichier commence par `import "server-only"`. Les accès (chemin de la base, URL, jeton) viennent de variables d'environnement documentées dans `.env.example`, jamais du code. Elles se lisent par `@/config` (`readDatabaseConfig`), jamais par `process.env`.
 - Elle n'importe ni le service ni la présentation.

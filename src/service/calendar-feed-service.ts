@@ -1,6 +1,6 @@
 import "server-only";
 import { env, type EnvReader } from "@/config";
-import type { ContactRepository, ProspectRepository } from "@/data";
+import type { ContactRepository, ProspectRepository } from "@/domain";
 import { isFinal } from "./lifecycle-service";
 import { sameText } from "./password";
 

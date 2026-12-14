@@ -1,5 +1,5 @@
 import "server-only";
-import { PROSPECT_STAGES, type ContactRepository, type Prospect, type ProspectRepository, type Stage } from "@/data";
+import { PROSPECT_STAGES, type ContactRepository, type Prospect, type ProspectRepository, type Stage } from "@/domain";
 import { PROSPECT_NOT_FOUND } from "./prospect-service";
 
 export const STAGE_INVALID = "Étape inconnue.";

@@ -1,30 +1,15 @@
 import "server-only";
 import type { Client, InStatement } from "@libsql/client";
+import {
+  PROSPECT_STAGES,
+  type NewProspect,
+  type Prospect,
+  type ProspectChanges,
+  type ProspectDetails,
+  type ProspectRepository,
+  type Stage,
+} from "@/domain";
 
-/** The stages of the life cycle, as stored (D-02). The rules between them live in the service. */
-export const PROSPECT_STAGES = ["nouveau", "contacte", "en-discussion", "gagne", "perdu"] as const;
-export type Stage = (typeof PROSPECT_STAGES)[number];
-
-export interface Prospect {
-  id: string;
-  lastName: string;
-  firstName: string | null;
-  stage: Stage;
-}
-
-/** A new prospect always starts at the « nouveau » stage. */
-export type NewProspect = Pick<Prospect, "lastName" | "firstName">;
-
-/** The whole sheet of a prospect (lot 3). */
-export interface ProspectDetails extends Prospect {
-  /** Calendar date, YYYY-MM-DD. */
-  birthDate: string | null;
-  emails: string[];
-  phones: string[];
-}
-
-/** What the sheet changes: everything but the id and the stage. */
-export type ProspectChanges = Omit<ProspectDetails, "id" | "stage">;
 
 /** Thrown when a repository is asked to write data that does not fit the database. */
 export class InvalidProspectError extends Error {
@@ -110,18 +95,6 @@ function checkChanges(input: unknown): ProspectChanges {
   };
 }
 
-export interface ProspectRepository {
-  add(prospect: NewProspect): Promise<Prospect>;
-  /** All prospects, sorted by last name then first name. */
-  list(): Promise<Prospect[]>;
-  get(id: string): Promise<ProspectDetails | null>;
-  /** Replaces the whole sheet. Null when the prospect does not exist. */
-  update(id: string, changes: ProspectChanges): Promise<ProspectDetails | null>;
-  /** Null when the prospect does not exist. */
-  setStage(id: string, stage: Stage): Promise<Prospect | null>;
-  /** Erases the prospect and everything about it. False when it did not exist. */
-  remove(id: string): Promise<boolean>;
-}
 
 // French collation: SQLite's NOCASE ignores accents and puts "Émile" after "Zoé" (#9).
 // Both implementations sort with it, so they always agree; the lists stay small.

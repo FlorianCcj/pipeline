@@ -20,15 +20,3 @@ const getDatabase = lazyDatabase(async () => {
 export const prospectRepository = createSqlProspectRepository(getDatabase);
 export const authRepository = createSqlAuthRepository(getDatabase);
 export const contactRepository = createSqlContactRepository(getDatabase);
-
-export type { ContactRepository, Exchange, NewExchange, PlannedContact } from "./contact-repository";
-export type { AuthRepository, StoredPassword, StoredSession } from "./auth-repository";
-export { PROSPECT_STAGES } from "./prospect-repository";
-export type {
-  Stage,
-  NewProspect,
-  Prospect,
-  ProspectChanges,
-  ProspectDetails,
-  ProspectRepository,
-} from "./prospect-repository";

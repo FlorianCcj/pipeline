@@ -1,5 +1,5 @@
 import "server-only";
-import type { ContactRepository, Exchange, PlannedContact, Prospect, ProspectRepository } from "@/data";
+import type { ContactRepository, Exchange, PlannedContact, Prospect, ProspectRepository } from "@/domain";
 import { isCalendarDate } from "./clock";
 import { isFinal } from "./lifecycle-service";
 import { PROSPECT_NOT_FOUND } from "./prospect-service";

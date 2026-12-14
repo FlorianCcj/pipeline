@@ -1,5 +1,5 @@
 import "server-only";
-import type { Prospect, ProspectChanges, ProspectDetails, ProspectRepository } from "@/data";
+import type { Prospect, ProspectChanges, ProspectDetails, ProspectRepository } from "@/domain";
 import { isCalendarDate, todayIn } from "./clock";
 
 export const LAST_NAME_REQUIRED = "Le nom est obligatoire.";

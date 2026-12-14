@@ -34,7 +34,7 @@ export function getAuthService(): AuthService {
   return authService;
 }
 
-export type { Exchange, PlannedContact, Prospect, ProspectDetails, Stage } from "@/data";
+export type { Exchange, PlannedContact, Prospect, ProspectDetails, Stage } from "@/domain";
 export type { ContactErrors, ContactToMake } from "./contact-service";
 export type { FeedEvent, FeedSubscription } from "./calendar-feed-service";
 export type {
