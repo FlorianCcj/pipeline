@@ -38,23 +38,40 @@ function record(input: unknown): Record<string, unknown> {
   return (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
 }
 
+/** Integrity bounds, wider than the business limits of the service (D-22, D-30). */
+const TEXT_MAX_LENGTH = 1000;
+const LIST_MAX_ITEMS = 50;
+
+function checkLength(value: string, field: string): string {
+  if (value.length > TEXT_MAX_LENGTH) {
+    throw new InvalidProspectError(`${field} must have at most ${TEXT_MAX_LENGTH} characters`);
+  }
+  return value;
+}
+
 function checkLastName(value: unknown): string {
   if (typeof value !== "string" || value.trim() === "") {
     throw new InvalidProspectError("lastName must be a non-empty string");
   }
-  return value;
+  return checkLength(value, "lastName");
 }
 
 function checkOptionalText(value: unknown, field: string): string | null {
   if (value !== null && typeof value !== "string") {
     throw new InvalidProspectError(`${field} must be a string or null`);
   }
-  return value;
+  return value === null ? null : checkLength(value, field);
 }
 
 function checkTextList(value: unknown, field: string): string[] {
-  if (!Array.isArray(value) || value.some((item) => typeof item !== "string" || item.trim() === "")) {
-    throw new InvalidProspectError(`${field} must be a list of non-empty strings`);
+  if (
+    !Array.isArray(value) ||
+    value.length > LIST_MAX_ITEMS ||
+    value.some((item) => typeof item !== "string" || item.trim() === "" || item.length > TEXT_MAX_LENGTH)
+  ) {
+    throw new InvalidProspectError(
+      `${field} must be a list of at most ${LIST_MAX_ITEMS} non-empty strings of at most ${TEXT_MAX_LENGTH} characters`,
+    );
   }
   return [...value];
 }

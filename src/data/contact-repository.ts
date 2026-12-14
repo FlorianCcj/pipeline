@@ -60,6 +60,8 @@ function checkDate(value: unknown, field: string): string {
 function checkExchange(input: unknown): NewExchange {
   const value = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
   if (typeof value.note !== "string") throw new InvalidContactError("note must be a string");
+  // Integrity bound, wider than the business limit of the service (D-22, D-30).
+  if (value.note.length > 20_000) throw new InvalidContactError("note must have at most 20000 characters");
   return {
     prospectId: checkId(value.prospectId, "prospectId"),
     date: checkDate(value.date, "date"),

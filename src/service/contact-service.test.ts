@@ -11,6 +11,7 @@ import {
   NEXT_CONTACT_REQUIRED,
   NO_NEXT_CONTACT,
   NOTE_INVALID,
+  NOTE_TOO_LONG,
   ACTIVE_NEEDS_NEXT_CONTACT,
   PROSPECT_CLOSED,
 } from "./contact-service";
@@ -234,3 +235,22 @@ describe("suppression du prochain contact", () => {
     expect(await service.removeNextContact(42)).toEqual({ ok: false, errors: { form: PROSPECT_NOT_FOUND } });
   });
 });
+
+// Issue #11 : la note d'un échange n'est pas illimitée.
+describe("longueur de la note", () => {
+  it("accepte une note de 5000 caractères et refuse au-delà, sans appeler le dépôt", async () => {
+    const { service, closeExchange } = setup();
+    const exchange = { date: TODAY, nextContactDate: "2026-12-21" };
+
+    expect(await service.closeExchange("claire", { ...exchange, note: "x".repeat(5000) })).toMatchObject({ ok: true });
+    closeExchange.mockClear();
+
+    expect(await service.closeExchange("claire", { ...exchange, note: "x".repeat(5001) })).toEqual({
+      ok: false,
+      errors: { note: NOTE_TOO_LONG },
+    });
+    expect(closeExchange).not.toHaveBeenCalled();
+    expect(NOTE_TOO_LONG).toBe("La note ne doit pas dépasser 5000 caractères.");
+  });
+});
+

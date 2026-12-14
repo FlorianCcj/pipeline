@@ -5,8 +5,12 @@ import {
   BIRTH_DATE_INVALID,
   createProspectService,
   EMAIL_INVALID,
+  EMAILS_TOO_MANY,
   FIRST_NAME_INVALID,
+  FIRST_NAME_TOO_LONG,
   LAST_NAME_REQUIRED,
+  LAST_NAME_TOO_LONG,
+  PHONES_TOO_MANY,
   PHONE_INVALID,
   PROSPECT_NOT_FOUND,
   type ProspectInput,
@@ -250,3 +254,61 @@ describe("fiche d'un prospect", () => {
     expect(await service.list()).toEqual([]);
   });
 });
+
+// Issue #11 : les Server Actions sont des points d'entrée HTTP ; aucun texte n'y est illimité.
+describe("longueur des champs d'un prospect", () => {
+  const long = "x".repeat(101);
+
+  it("accepte un nom et un prénom de 100 caractères", async () => {
+    const { service } = setup();
+
+    expect(await service.add({ lastName: "x".repeat(100), firstName: "y".repeat(100) })).toMatchObject({ ok: true });
+  });
+
+  it("refuse à l'ajout un nom ou un prénom de plus de 100 caractères, sans appeler le dépôt", async () => {
+    const { service, add } = setup();
+
+    expect(await service.add({ lastName: long, firstName: long })).toEqual({
+      ok: false,
+      errors: { lastName: LAST_NAME_TOO_LONG, firstName: FIRST_NAME_TOO_LONG },
+    });
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("refuse sur la fiche un nom trop long, un mail ou un téléphone démesuré, et trop de lignes", async () => {
+    const { service, repository } = setup();
+    const { id } = await repository.add({ lastName: "Martin", firstName: null });
+    const update = vi.spyOn(repository, "update");
+
+    const result = await service.update(id, {
+      lastName: long,
+      emails: [`${"a".repeat(250)}@exemple.fr`],
+      phones: [`06 ${" ".repeat(40)}12 34 56 78`],
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      errors: { lastName: LAST_NAME_TOO_LONG, "emails.0": EMAIL_INVALID, "phones.0": PHONE_INVALID },
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("refuse plus de 10 mails ou 10 téléphones", async () => {
+    const { service, repository } = setup();
+    const { id } = await repository.add({ lastName: "Martin", firstName: null });
+
+    const result = await service.update(id, {
+      lastName: "Martin",
+      emails: Array.from({ length: 11 }, (_, i) => `m${i}@exemple.fr`),
+      phones: Array.from({ length: 11 }, (_, i) => `06 12 34 56 ${10 + i}`),
+    });
+
+    expect(result).toEqual({ ok: false, errors: { emails: EMAILS_TOO_MANY, phones: PHONES_TOO_MANY } });
+  });
+
+  it("annonce les limites", () => {
+    expect(LAST_NAME_TOO_LONG).toBe("Le nom ne doit pas dépasser 100 caractères.");
+    expect(EMAILS_TOO_MANY).toBe("10 adresses mail au plus.");
+  });
+});
+

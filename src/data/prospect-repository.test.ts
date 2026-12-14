@@ -97,6 +97,14 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
     expect(await repository.list()).toEqual([]);
   });
 
+  // Issue #11 : un nom démesuré n'est jamais écrit.
+  it("refuse d'écrire un nom de plus de 1000 caractères, et n'écrit rien", async () => {
+    const repository = await create();
+
+    await expect(repository.add({ lastName: "x".repeat(1001), firstName: null })).rejects.toThrow(InvalidProspectError);
+    expect(await repository.list()).toEqual([]);
+  });
+
   it("n'écrit que les champs connus", async () => {
     const repository = await create();
     const withExtra = { lastName: "Martin", firstName: null, admin: true } as unknown as NewProspect;
@@ -185,6 +193,11 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
     ["des mails qui ne sont pas une liste", { emails: "a@exemple.fr" }],
     ["un mail vide", { emails: [""] }],
     ["un téléphone qui n'est pas du texte", { phones: [611111111] }],
+    // Issue #11 : la base n'accepte pas un texte démesuré, même si le service l'a laissé passer.
+    ["un nom de plus de 1000 caractères", { lastName: "x".repeat(1001) }],
+    ["un prénom de plus de 1000 caractères", { firstName: "x".repeat(1001) }],
+    ["plus de 50 mails", { emails: Array.from({ length: 51 }, (_, i) => `m${i}@exemple.fr`) }],
+    ["un téléphone de plus de 1000 caractères", { phones: ["0".repeat(1001)] }],
   ])("refuse d'écrire une fiche avec %s, et n'écrit rien", async (_label, malformed) => {
     const repository = await create();
     const { id } = await repository.add({ lastName: "Martin", firstName: "Claire" });

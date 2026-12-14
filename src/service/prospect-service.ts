@@ -12,6 +12,19 @@ export const PHONE_INVALID = "Numéro de téléphone invalide.";
 export const PHONES_INVALID = "Liste de numéros de téléphone invalide.";
 export const PROSPECT_NOT_FOUND = "Ce prospect n'existe pas.";
 
+/**
+ * Limits of what a prospect holds (issue #11, D-30): the Server Actions are HTTP entry points, so no text
+ * is unbounded. Fixed in code: they are business rules, not deployment settings.
+ */
+export const NAME_MAX_LENGTH = 100;
+export const EMAIL_MAX_LENGTH = 254;
+export const PHONE_MAX_LENGTH = 30;
+export const LINES_MAX = 10;
+export const LAST_NAME_TOO_LONG = `Le nom ne doit pas dépasser ${NAME_MAX_LENGTH} caractères.`;
+export const FIRST_NAME_TOO_LONG = `Le prénom ne doit pas dépasser ${NAME_MAX_LENGTH} caractères.`;
+export const EMAILS_TOO_MANY = `${LINES_MAX} adresses mail au plus.`;
+export const PHONES_TOO_MANY = `${LINES_MAX} numéros de téléphone au plus.`;
+
 export interface ProspectInput {
   lastName: string;
   firstName?: string;
@@ -51,7 +64,12 @@ function validId(id: unknown): id is string {
   return typeof id === "string" && id.trim() !== "" && id.length <= 100;
 }
 
+function isEmail(value: string): boolean {
+  return value.length <= EMAIL_MAX_LENGTH && EMAIL.test(value);
+}
+
 function isPhone(value: string): boolean {
+  if (value.length > PHONE_MAX_LENGTH) return false;
   const digits = value.replace(/\D/g, "").length;
   return PHONE.test(value) && digits >= 6 && digits <= 15;
 }
@@ -60,10 +78,12 @@ function isPhone(value: string): boolean {
 function checkNames(raw: Record<string, unknown>, errors: ProspectSheetErrors) {
   const lastName = typeof raw.lastName === "string" ? raw.lastName.trim() : "";
   if (!lastName) errors.lastName = LAST_NAME_REQUIRED;
+  else if (lastName.length > NAME_MAX_LENGTH) errors.lastName = LAST_NAME_TOO_LONG;
 
   let firstName: string | null = null;
   if (typeof raw.firstName === "string") firstName = raw.firstName.trim() || null;
   else if (raw.firstName !== undefined && raw.firstName !== null) errors.firstName = FIRST_NAME_INVALID;
+  if (firstName && firstName.length > NAME_MAX_LENGTH) errors.firstName = FIRST_NAME_TOO_LONG;
 
   return { lastName, firstName };
 }
@@ -78,6 +98,10 @@ function checkList(
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value)) {
     errors[field] = field === "emails" ? EMAILS_INVALID : PHONES_INVALID;
+    return [];
+  }
+  if (value.length > LINES_MAX) {
+    errors[field] = field === "emails" ? EMAILS_TOO_MANY : PHONES_TOO_MANY;
     return [];
   }
   const lines: string[] = [];
@@ -140,7 +164,7 @@ export function createProspectService(
         errors.birthDate = BIRTH_DATE_INVALID;
       }
 
-      const emails = checkList(raw.emails, "emails", (line) => EMAIL.test(line), errors);
+      const emails = checkList(raw.emails, "emails", isEmail, errors);
       const phones = checkList(raw.phones, "phones", isPhone, errors);
 
       if (Object.keys(errors).length > 0) return { ok: false, errors };

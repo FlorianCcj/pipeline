@@ -110,6 +110,8 @@ describe.each(implementations)("dépôt des échanges et des contacts planifiés
     ["avec une date mal formée", { date: "14/12/2026" }],
     ["avec une note qui n'est pas du texte", { note: 42 }],
     ["sans date de prochain contact", { nextContactDate: null }],
+    // Issue #11 : la base n'accepte pas une note démesurée.
+    ["avec une note de plus de 20000 caractères", { note: "x".repeat(20_001) }],
   ])("refuse d'écrire un échange %s, et n'écrit rien", async (_label, malformed) => {
     const { contacts, prospectIds } = await create();
     const [id] = prospectIds;

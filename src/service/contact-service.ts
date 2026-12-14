@@ -8,6 +8,9 @@ export const EXCHANGE_DATE_REQUIRED = "La date de l'échange est obligatoire.";
 export const EXCHANGE_DATE_INVALID = "Date de l'échange invalide.";
 export const EXCHANGE_DATE_IN_FUTURE = "La date de l'échange ne peut pas être dans le futur.";
 export const NOTE_INVALID = "La note est invalide.";
+/** Limit of a note (issue #11, D-30). */
+export const NOTE_MAX_LENGTH = 5000;
+export const NOTE_TOO_LONG = `La note ne doit pas dépasser ${NOTE_MAX_LENGTH} caractères.`;
 export const NEXT_CONTACT_REQUIRED = "La date du prochain contact est obligatoire pour clôturer l'échange.";
 export const NEXT_CONTACT_INVALID = "Date du prochain contact invalide.";
 export const NEXT_CONTACT_IN_PAST = "Le prochain contact ne peut pas être dans le passé.";
@@ -83,6 +86,7 @@ export function createContactService({ contacts, prospects, today }: Dependencie
       let note = "";
       if (typeof raw.note === "string") note = raw.note.trim();
       else if (raw.note !== undefined && raw.note !== null) errors.note = NOTE_INVALID;
+      if (note.length > NOTE_MAX_LENGTH) errors.note = NOTE_TOO_LONG;
 
       const next = checkNextContact(raw.nextContactDate);
       if (next.error) errors.nextContactDate = next.error;
