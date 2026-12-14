@@ -16,6 +16,7 @@ Source : `INTENT.md`. Un lot est une chose que l'utilisateur fait de bout en bou
 | 1.7     | 2026-12-14 | Lot 4 livré : critères cochés. L'effacement d'un prospect couvre ses échanges et son événement. |
 | 1.8     | 2026-12-14 | Lot 5 livré : critères cochés. Passages d'étape précisés dans `DECISIONS.md` (D-27). |
 | 1.9     | 2026-12-14 | Lot 6 livré : critères cochés, prouvés avec de faux calendriers ; essai réel à faire avec les clients OAuth Google et Microsoft. Publication précisée dans `DECISIONS.md` (D-28). |
+| 1.10    | 2026-12-14 | Lot 6 revu : publication par un flux iCal auquel Google Agenda et Outlook s'abonnent, au lieu d'OAuth (D-29 remplace D-28). Parcours et critères réécrits, critère 6 ajouté (adresse du flux secrète) ; critères cochés. |
 
 ## Décisions
 
@@ -99,15 +100,16 @@ Critères d'acceptation :
 
 ## Lot 6 · Publier les rendez-vous vers Google Calendar et Outlook
 
-Je connecte une fois mon compte Google et mon compte Outlook. Ensuite, chaque création, modification ou suppression d'événement est recopiée dans ces calendriers. L'événement externe ne contient qu'un lien vers la fiche (D-09).
+Je m'abonne une fois, depuis Google Agenda et depuis Outlook, au flux iCal de l'app, dont l'adresse secrète est affichée sur la page Calendriers. Ensuite, chaque création, modification ou suppression d'événement apparaît dans ces calendriers quand ils relisent le flux : le délai est fixé par Google et Microsoft, pas par l'app (D-29). L'événement externe ne contient qu'un lien vers la fiche (D-09).
 
 Critères d'acceptation :
 
-- [x] Étant donné un calendrier connecté, quand je planifie un prochain contact, alors un événement apparaît à cette date dans le calendrier externe.
-- [x] Étant donné un événement publié, quand je change sa date dans l'app, alors l'événement externe est déplacé.
-- [x] Étant donné un événement publié, quand il est supprimé dans l'app, alors il disparaît du calendrier externe.
+- [x] Étant donné un abonnement au flux, quand je planifie un prochain contact, alors le flux contient un événement à cette date.
+- [x] Étant donné un événement publié, quand je change sa date dans l'app, alors le flux garde l'événement, sous le même identifiant, à la nouvelle date.
+- [x] Étant donné un événement publié, quand il est supprimé dans l'app (prospect gagné, perdu ou effacé), alors il disparaît du flux.
 - [x] Étant donné un événement publié, quand je l'ouvre dans le calendrier externe, alors il ne contient ni nom ni coordonnée, seulement un titre générique et le lien vers la fiche.
 - [x] Étant donné un événement modifié dans le calendrier externe, quand je rouvre l'app, alors l'app n'a pas changé (sens unique).
+- [x] Étant donné une adresse de flux au jeton faux, ou aucun jeton configuré, quand on l'ouvre, alors la réponse est une 404 sans aucune donnée.
 
 ## Hors périmètre
 

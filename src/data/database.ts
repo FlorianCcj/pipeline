@@ -83,25 +83,6 @@ const MIGRATIONS: string[][] = [
   ],
   // 4. Lot 5: the stage of the prospect's life cycle (D-02).
   ["ALTER TABLE prospects ADD COLUMN stage TEXT NOT NULL DEFAULT 'nouveau'"],
-  // 5. Lot 6: external calendars (D-28). Tokens are encrypted; events hold only ids and a date.
-  [
-    `CREATE TABLE calendar_connections (
-      provider TEXT PRIMARY KEY,
-      refresh_token TEXT NOT NULL,
-      access_token TEXT NOT NULL,
-      access_token_expires_at TEXT NOT NULL,
-      connected_at TEXT NOT NULL,
-      last_sync_at TEXT,
-      last_error TEXT
-    )`,
-    `CREATE TABLE calendar_events (
-      provider TEXT NOT NULL,
-      event_id TEXT NOT NULL,
-      external_id TEXT NOT NULL,
-      date TEXT NOT NULL,
-      PRIMARY KEY (provider, event_id)
-    )`,
-  ],
 ];
 
 /** Applies the migrations the database has not seen yet. */

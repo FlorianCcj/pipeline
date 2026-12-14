@@ -1,7 +1,13 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Access } from "@/service/auth-service";
-import { CHANGE_PASSWORD_PATH, createAccessProxy, HOME_PATH, LOGIN_PATH, SESSION_COOKIE } from "./access-proxy";
+import {
+  CHANGE_PASSWORD_PATH,
+  createAccessProxy,
+  HOME_PATH,
+  LOGIN_PATH,
+  SESSION_COOKIE,
+} from "./access-proxy";
 
 function request(path: string, token?: string) {
   const headers = token ? { cookie: `${SESSION_COOKIE}=${token}` } : undefined;
@@ -49,4 +55,24 @@ describe("contrôle d'accès des pages", () => {
   it.each([LOGIN_PATH, CHANGE_PASSWORD_PATH])("renvoie %s vers l'accueil quand l'accès est déjà donné", async (path) => {
     expect((await visit("granted", path)).redirect).toBe(HOME_PATH);
   });
+});
+
+describe("flux iCal des calendriers", () => {
+  // Lot 6 : Google Agenda et Outlook lisent le flux sans session ; son jeton secret le protège (D-29).
+  it.each(["/agenda/un-jeton/pipeline.ics", "/agenda/autre/pipeline.ics"])(
+    "laisse passer %s sans demander la session",
+    async (path) => {
+      const { getAccess, redirect } = await visit("login", path);
+
+      expect(redirect).toBeNull();
+      expect(getAccess).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["/agenda", "/agenda/un-jeton", "/agenda/un-jeton/autre.ics", "/agenda/a/b/pipeline.ics"])(
+    "protège %s comme toute autre page",
+    async (path) => {
+      expect((await visit("login", path)).redirect).toBe(LOGIN_PATH);
+    },
+  );
 });

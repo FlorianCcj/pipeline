@@ -1,71 +1,27 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CalendarStatus } from "@/service";
-import { CalendarConnections } from "./calendar-connections";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { CalendarSubscription } from "./calendar-subscription";
 
 afterEach(cleanup);
 
-const base: CalendarStatus = {
-  provider: "google",
-  configured: true,
-  connected: false,
-  connectedAt: null,
-  lastSyncAt: null,
-  lastError: null,
-  redirectUri: "https://pipeline.example/calendriers/google/retour",
-};
+const URL = "https://pipeline.example/agenda/jeton-de-test-assez-long-pour-le-flux-0123/pipeline.ics";
 
-const actions = { connectAction: vi.fn(), disconnectAction: vi.fn(), syncAction: vi.fn() };
+describe("abonnement aux calendriers", () => {
+  it("explique comment ouvrir le flux quand il est fermé", () => {
+    render(<CalendarSubscription subscription={{ enabled: false }} />);
 
-function section(name: string) {
-  return within(screen.getByRole("region", { name }));
-}
-
-describe("calendriers externes", () => {
-  it("explique comment configurer un calendrier qui ne l'est pas", () => {
-    render(<CalendarConnections calendars={[{ ...base, configured: false }]} {...actions} />);
-
-    const google = section("Google Agenda");
-    expect(google.getByText(/GOOGLE_CLIENT_ID/)).toBeTruthy();
-    expect(google.getByText("https://pipeline.example/calendriers/google/retour")).toBeTruthy();
-    expect(google.queryByRole("button")).toBeNull();
+    expect(screen.getByText(/CALENDAR_FEED_TOKEN/)).toBeTruthy();
+    expect(screen.queryByText(/\.ics/)).toBeNull();
   });
 
-  // Lot 6 : je connecte une fois mon compte Google et mon compte Outlook.
-  it("propose de connecter un calendrier configuré", () => {
-    render(
-      <CalendarConnections
-        calendars={[base, { ...base, provider: "microsoft", redirectUri: "https://pipeline.example/calendriers/microsoft/retour" }]}
-        {...actions}
-      />,
-    );
+  // Lot 6 : je m'abonne une fois au flux, depuis Google Agenda et depuis Outlook.
+  it("donne l'adresse du flux et la marche à suivre dans Google Agenda et Outlook", () => {
+    render(<CalendarSubscription subscription={{ enabled: true, url: URL }} />);
 
-    expect(section("Google Agenda").getByRole("button", { name: "Connecter Google Agenda" })).toBeTruthy();
-    expect(section("Outlook").getByRole("button", { name: "Connecter Outlook" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Publier maintenant" })).toBeNull();
-  });
-
-  it("affiche un calendrier connecté, sa dernière publication et sa dernière erreur", () => {
-    render(
-      <CalendarConnections
-        calendars={[
-          {
-            ...base,
-            connected: true,
-            connectedAt: new Date("2026-12-14T09:00:00Z"),
-            lastSyncAt: new Date("2026-12-14T10:30:00Z"),
-            lastError: "Google a refusé le jeton.",
-          },
-        ]}
-        {...actions}
-      />,
-    );
-
-    const google = section("Google Agenda");
-    expect(google.getByText(/Connecté/)).toBeTruthy();
-    expect(google.getByText("Google a refusé le jeton.")).toBeTruthy();
-    expect(google.getByRole("button", { name: "Déconnecter Google Agenda" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Publier maintenant" })).toBeTruthy();
+    expect(screen.getByText(URL)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Google Agenda" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Outlook" })).toBeTruthy();
+    expect(screen.getByText(/plusieurs heures/)).toBeTruthy();
   });
 });
