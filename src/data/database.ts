@@ -30,6 +30,16 @@ const SCHEMA = [
     first_name TEXT,
     created_at TEXT NOT NULL
   )`,
+  // Single row (id = 1): the password chosen by the user in rotation mode, hashed.
+  `CREATE TABLE IF NOT EXISTS auth_password (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    hash TEXT NOT NULL,
+    changed_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS auth_sessions (
+    token_hash TEXT PRIMARY KEY,
+    expires_at TEXT NOT NULL
+  )`,
 ];
 
 /** Creates the tables that do not exist yet (D-19). */

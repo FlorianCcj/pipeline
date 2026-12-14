@@ -10,6 +10,7 @@ Les décisions produit liées aux lots sont dans `lots.md` (D-01 à D-13). Celle
 | 1.1     | 2026-12-14 | D-20 : lecture des variables d'environnement par `src/config/`. |
 | 1.2     | 2026-12-14 | D-21 : CI GitHub Actions, check exigé sur `main`. |
 | 1.3     | 2026-12-14 | D-22 : le service et la couche données vérifient toujours leurs entrées. |
+| 1.4     | 2026-12-14 | D-23 : mise en œuvre de l'authentification (lot 2). |
 
 ## Décisions
 
@@ -24,3 +25,4 @@ Les décisions produit liées aux lots sont dans `lots.md` (D-01 à D-13). Celle
 | D-20 | `src/config/` est le seul code qui lit `process.env` : `env.get` (valeur nettoyée, vide = absente) et `env.require` (erreur qui nomme la variable). Chaque couche garde sa fonction qui ne prend que ses variables et pose ses valeurs par défaut (`readDatabaseConfig` dans `src/data/`). La présentation n'importe pas `@/config` (règle ESLint). | Validée |
 | D-21 | Une CI GitHub Actions (`.github/workflows/ci.yml`) lance lint, `grep` de présentation, tests et build sur chaque PR et chaque push vers `dev` et `main`. Le check `lint, test, build` est exigé par la protection de `main`. Les actions sont référencées par version majeure (`checkout@v7`, `setup-node@v7`, `pnpm/action-setup@v6`), pas par SHA. | Validée |
 | D-22 | Aucune confiance dans les données venues de la présentation. Le service vérifie à l'exécution le type, la présence et le format de chaque entrée avant les règles métier, et renvoie une erreur explicite. La couche données vérifie la forme des données avant d'écrire (contrôle d'intégrité), n'écrit que les champs connus, et lève une erreur sinon. La validation côté formulaire n'est qu'un confort. | Validée |
+| D-23 | Authentification (lot 2) sans dépendance ni secret de plus. Sessions en base (`auth_sessions`) : un jeton aléatoire de 32 octets dans un cookie `httpOnly`, `SameSite=Lax`, `Secure` en production ; la base n'en garde que le SHA-256. Mot de passe choisi haché avec scrypt (`node:crypto`, sel aléatoire), une seule ligne dans `auth_password`. `src/proxy.ts` vérifie l'accès avant chaque page et chaque Server Action ; chaque action qui lit ou écrit des données le revérifie (`requireAccess`). `src/instrumentation.ts` lit la configuration au démarrage et arrête le processus (code 1) avec un message qui nomme la variable fautive. Paramètres ajoutés : `AUTH_PASSWORD_MIN_LENGTH` (défaut 12) et `AUTH_SESSION_MAX_AGE_HOURS` (défaut 12). En mode `rotation`, l'« ancien » mot de passe refusé au changement est celui qui ouvre l'app à ce moment. | Validée |

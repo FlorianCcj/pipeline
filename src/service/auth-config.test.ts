@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { createEnvReader } from "@/config/env";
+import { AuthConfigError, readAuthConfig } from "./auth-config";
+
+const read = (vars: Record<string, string>) => readAuthConfig(createEnvReader(vars));
+
+describe("configuration de l'authentification", () => {
+  it("vaut rotation, 90 jours, par défaut", () => {
+    expect(read({ AUTH_PASSWORD: "secret" })).toMatchObject({
+      mode: "rotation",
+      password: "secret",
+      passwordMaxAgeDays: 90,
+    });
+  });
+
+  it("lit le mode, la durée de validité, la longueur minimale et la durée de session", () => {
+    const config = read({
+      AUTH_MODE: "fixed",
+      AUTH_PASSWORD: "secret",
+      AUTH_PASSWORD_MAX_AGE_DAYS: "30",
+      AUTH_PASSWORD_MIN_LENGTH: "8",
+      AUTH_SESSION_MAX_AGE_HOURS: "2",
+    });
+
+    expect(config).toMatchObject({
+      mode: "fixed",
+      passwordMaxAgeDays: 30,
+      passwordMinLength: 8,
+      sessionMaxAgeHours: 2,
+    });
+  });
+
+  // Lot 2 · critère 5 : sans AUTH_PASSWORD en mode rotation ou fixed, l'app refuse de démarrer en nommant AUTH_PASSWORD.
+  it.each(["rotation", "fixed"])("refuse le mode %s sans AUTH_PASSWORD, en nommant la variable", (mode) => {
+    expect(() => read({ AUTH_MODE: mode })).toThrow(AuthConfigError);
+    expect(() => read({ AUTH_MODE: mode })).toThrow(/AUTH_PASSWORD/);
+  });
+
+  it("refuse le mode par défaut sans AUTH_PASSWORD", () => {
+    expect(() => read({})).toThrow(/AUTH_PASSWORD/);
+  });
+
+  it("accepte le mode off sans mot de passe", () => {
+    expect(read({ AUTH_MODE: "off" })).toMatchObject({ mode: "off", password: null });
+  });
+
+  it("refuse un mode inconnu en nommant AUTH_MODE", () => {
+    expect(() => read({ AUTH_MODE: "open", AUTH_PASSWORD: "secret" })).toThrow(/AUTH_MODE/);
+  });
+
+  it.each(["AUTH_PASSWORD_MAX_AGE_DAYS", "AUTH_PASSWORD_MIN_LENGTH", "AUTH_SESSION_MAX_AGE_HOURS"])(
+    "refuse une valeur de %s qui n'est pas un entier positif",
+    (name) => {
+      expect(() => read({ AUTH_PASSWORD: "secret", [name]: "-3" })).toThrow(new RegExp(name));
+      expect(() => read({ AUTH_PASSWORD: "secret", [name]: "abc" })).toThrow(new RegExp(name));
+    },
+  );
+});

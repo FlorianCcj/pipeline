@@ -1,0 +1,109 @@
+// Authentification de bout en bout : service et vraie base SQLite.
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Client } from "@libsql/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSqlAuthRepository } from "@/data/auth-repository";
+import { migrate, openDatabase } from "@/data/database";
+import type { AuthConfig } from "@/service/auth-config";
+import { createAuthService, PASSWORD_INCORRECT } from "@/service/auth-service";
+
+let dir: string;
+const clients: Client[] = [];
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "pipeline-auth-integration-"));
+});
+
+afterEach(() => {
+  while (clients.length > 0) clients.pop()?.close();
+  rmSync(dir, { recursive: true, force: true });
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+const config: AuthConfig = {
+  mode: "rotation",
+  password: "mot-de-passe-initial",
+  passwordMaxAgeDays: 90,
+  passwordMinLength: 12,
+  sessionMaxAgeHours: 12,
+  secureCookies: false,
+};
+
+async function startApp(overrides: Partial<AuthConfig> = {}) {
+  const client = openDatabase({ url: `file:${join(dir, "pipeline.db")}` });
+  clients.push(client);
+  await migrate(client);
+  return createAuthService({ config: { ...config, ...overrides }, repository: createSqlAuthRepository(async () => client) });
+}
+
+describe("authentification", () => {
+  // Lot 2 · critère 1 : un mauvais mot de passe est refusé, l'accès reste fermé.
+  it("refuse un mauvais mot de passe", async () => {
+    const service = await startApp();
+
+    expect(await service.login("mauvais")).toEqual({ ok: false, errors: { password: PASSWORD_INCORRECT } });
+    expect(await service.access(undefined)).toBe("login");
+  });
+
+  // Lot 2 · critère 2 : changement imposé à la première connexion ; le nouveau mot de passe survit au redémarrage.
+  it("impose le changement à la première connexion et garde le nouveau mot de passe après redémarrage", async () => {
+    const first = await startApp();
+    const login = await first.login("mot-de-passe-initial");
+    if (!login.ok) throw new Error("login failed");
+    expect(await first.access(login.session.token)).toBe("change-password");
+    expect(
+      await first.changePassword(login.session.token, {
+        newPassword: "un nouveau mot de passe",
+        confirmation: "un nouveau mot de passe",
+      }),
+    ).toEqual({ ok: true });
+
+    const second = await startApp();
+
+    expect(await second.access(login.session.token)).toBe("granted");
+    expect((await second.login("mot-de-passe-initial")).ok).toBe(false);
+    expect((await second.login("un nouveau mot de passe")).ok).toBe(true);
+  });
+
+  // Lot 2 · critère 3 : en mode fixed, l'accès est donné sans changement.
+  it("donne accès directement en mode fixed", async () => {
+    const service = await startApp({ mode: "fixed" });
+    const login = await service.login("mot-de-passe-initial");
+    if (!login.ok) throw new Error("login failed");
+
+    expect(await service.access(login.session.token)).toBe("granted");
+  });
+});
+
+describe("démarrage", () => {
+  // Lot 2 · critère 5 : sans AUTH_PASSWORD en mode rotation ou fixed, l'app refuse de démarrer en nommant AUTH_PASSWORD.
+  it.each(["rotation", "fixed", ""])("refuse de démarrer en mode « %s » sans AUTH_PASSWORD", async (mode) => {
+    vi.stubEnv("AUTH_MODE", mode);
+    vi.stubEnv("AUTH_PASSWORD", "");
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { register } = await import("@/instrumentation");
+
+    await register();
+
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(/AUTH_PASSWORD/));
+  });
+
+  // Lot 2 · critère 4 : en mode off, l'app démarre sans mot de passe.
+  it("démarre en mode off sans AUTH_PASSWORD", async () => {
+    vi.stubEnv("AUTH_MODE", "off");
+    vi.stubEnv("AUTH_PASSWORD", "");
+    const { register } = await import("@/instrumentation");
+
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+
+    await register();
+
+    expect(exit).not.toHaveBeenCalled();
+  });
+});

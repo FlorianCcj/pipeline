@@ -27,7 +27,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   layerRule(
-    ["src/app/**", "src/presentation/**"],
+    ["src/app/**", "src/presentation/**", "src/proxy.ts", "src/instrumentation.ts", "src/instrumentation-node.ts"],
     [
       { group: [...DATA, ...CONFIG], message: "Presentation must not access the data layer nor the environment: go through the service layer." },
       NO_DATABASE_CLIENT,

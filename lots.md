@@ -11,6 +11,7 @@ Source : `INTENT.md`. Un lot est une chose que l'utilisateur fait de bout en bou
 | 1.2     | 2026-12-13 | D-11 remplacée par D-12 : sans `AUTH_PASSWORD`, l'app ne démarre pas en mode `rotation` ou `fixed`. |
 | 1.3     | 2026-12-13 | Fichier déplacé à la racine (`lots.md`) ; titres « Lot N · … », critères en cases à cocher. |
 | 1.4     | 2026-12-13 | D-13 : prénom facultatif. Décisions techniques dans `DECISIONS.md` (à partir de D-14). |
+| 1.5     | 2026-12-14 | Lot 2 livré : critères cochés. |
 
 ## Décisions
 
@@ -53,11 +54,11 @@ Critères d'acceptation :
 
 Critères d'acceptation :
 
-- [ ] Étant donné `AUTH_MODE=rotation` et que je ne suis pas connecté, quand j'ouvre n'importe quelle page, alors je suis renvoyé vers la connexion, et un mauvais mot de passe y est refusé sans qu'aucune donnée ne s'affiche.
-- [ ] Étant donné `AUTH_MODE=rotation` et une première connexion ou un mot de passe plus vieux que `AUTH_PASSWORD_MAX_AGE_DAYS`, quand je me connecte, alors seul l'écran de changement est accessible, et un nouveau mot de passe identique à l'ancien y est refusé.
-- [ ] Étant donné `AUTH_MODE=fixed`, quand je me connecte avec `AUTH_PASSWORD`, alors j'accède à l'app et aucun changement n'est jamais demandé.
-- [ ] Étant donné `AUTH_MODE=off`, quand j'ouvre n'importe quelle page, alors elle s'affiche sans écran de connexion.
-- [ ] Étant donné `AUTH_MODE` à `rotation` ou `fixed` sans `AUTH_PASSWORD`, quand l'app démarre, alors elle refuse de démarrer avec un message qui nomme `AUTH_PASSWORD`.
+- [x] Étant donné `AUTH_MODE=rotation` et que je ne suis pas connecté, quand j'ouvre n'importe quelle page, alors je suis renvoyé vers la connexion, et un mauvais mot de passe y est refusé sans qu'aucune donnée ne s'affiche.
+- [x] Étant donné `AUTH_MODE=rotation` et une première connexion ou un mot de passe plus vieux que `AUTH_PASSWORD_MAX_AGE_DAYS`, quand je me connecte, alors seul l'écran de changement est accessible, et un nouveau mot de passe identique à l'ancien y est refusé.
+- [x] Étant donné `AUTH_MODE=fixed`, quand je me connecte avec `AUTH_PASSWORD`, alors j'accède à l'app et aucun changement n'est jamais demandé.
+- [x] Étant donné `AUTH_MODE=off`, quand j'ouvre n'importe quelle page, alors elle s'affiche sans écran de connexion.
+- [x] Étant donné `AUTH_MODE` à `rotation` ou `fixed` sans `AUTH_PASSWORD`, quand l'app démarre, alors elle refuse de démarrer avec un message qui nomme `AUTH_PASSWORD`.
 
 ## Lot 3 · Compléter, modifier et effacer la fiche d'un prospect
 

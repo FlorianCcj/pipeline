@@ -1,5 +1,6 @@
 import "server-only";
 import { lazyDatabase, migrate, openDatabase, readDatabaseConfig } from "./database";
+import { createSqlAuthRepository } from "./auth-repository";
 import { createSqlProspectRepository } from "./prospect-repository";
 
 // Composition root: the only place that picks the implementations, from the configuration.
@@ -16,5 +17,7 @@ const getDatabase = lazyDatabase(async () => {
 });
 
 export const prospectRepository = createSqlProspectRepository(getDatabase);
+export const authRepository = createSqlAuthRepository(getDatabase);
 
+export type { AuthRepository, StoredPassword, StoredSession } from "./auth-repository";
 export type { NewProspect, Prospect, ProspectRepository } from "./prospect-repository";

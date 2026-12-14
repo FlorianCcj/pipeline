@@ -1,0 +1,130 @@
+import "server-only";
+import type { Client } from "@libsql/client";
+
+/** The password chosen by the user, stored hashed (rotation mode). */
+export interface StoredPassword {
+  hash: string;
+  changedAt: Date;
+}
+
+/** An open session: only the hash of its token is stored. */
+export interface StoredSession {
+  tokenHash: string;
+  expiresAt: Date;
+}
+
+export interface AuthRepository {
+  getPassword(): Promise<StoredPassword | null>;
+  /** Replaces the stored password. */
+  savePassword(password: StoredPassword): Promise<void>;
+  addSession(session: StoredSession): Promise<void>;
+  findSession(tokenHash: string): Promise<StoredSession | null>;
+  removeSession(tokenHash: string): Promise<void>;
+}
+
+/** Thrown when a repository is asked to write data that does not fit the database (D-22). */
+export class InvalidAuthDataError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidAuthDataError";
+  }
+}
+
+function record(input: unknown): Record<string, unknown> {
+  return (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+}
+
+function checkText(value: unknown, field: string): string {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new InvalidAuthDataError(`${field} must be a non-empty string`);
+  }
+  return value;
+}
+
+function checkDate(value: unknown, field: string): Date {
+  if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+    throw new InvalidAuthDataError(`${field} must be a valid date`);
+  }
+  return value;
+}
+
+function checkPassword(input: unknown): StoredPassword {
+  const { hash, changedAt } = record(input);
+  return { hash: checkText(hash, "hash"), changedAt: checkDate(changedAt, "changedAt") };
+}
+
+function checkSession(input: unknown): StoredSession {
+  const { tokenHash, expiresAt } = record(input);
+  return { tokenHash: checkText(tokenHash, "tokenHash"), expiresAt: checkDate(expiresAt, "expiresAt") };
+}
+
+export function createSqlAuthRepository(getClient: () => Promise<Client>): AuthRepository {
+  return {
+    async getPassword() {
+      const client = await getClient();
+      const { rows } = await client.execute("SELECT hash, changed_at FROM auth_password WHERE id = 1");
+      const row = rows[0];
+      return row ? { hash: String(row.hash), changedAt: new Date(String(row.changed_at)) } : null;
+    },
+
+    async savePassword(input) {
+      const password = checkPassword(input);
+      const client = await getClient();
+      await client.execute({
+        sql: `INSERT INTO auth_password (id, hash, changed_at) VALUES (1, ?, ?)
+              ON CONFLICT (id) DO UPDATE SET hash = excluded.hash, changed_at = excluded.changed_at`,
+        args: [password.hash, password.changedAt.toISOString()],
+      });
+    },
+
+    async addSession(input) {
+      const session = checkSession(input);
+      const client = await getClient();
+      await client.execute({
+        sql: "INSERT INTO auth_sessions (token_hash, expires_at) VALUES (?, ?)",
+        args: [session.tokenHash, session.expiresAt.toISOString()],
+      });
+    },
+
+    async findSession(tokenHash) {
+      const client = await getClient();
+      const { rows } = await client.execute({
+        sql: "SELECT token_hash, expires_at FROM auth_sessions WHERE token_hash = ?",
+        args: [String(tokenHash)],
+      });
+      const row = rows[0];
+      return row ? { tokenHash: String(row.token_hash), expiresAt: new Date(String(row.expires_at)) } : null;
+    },
+
+    async removeSession(tokenHash) {
+      const client = await getClient();
+      await client.execute({ sql: "DELETE FROM auth_sessions WHERE token_hash = ?", args: [String(tokenHash)] });
+    },
+  };
+}
+
+/** In-memory implementation, for tests that must not touch a real database. */
+export function createInMemoryAuthRepository(): AuthRepository {
+  let password: StoredPassword | null = null;
+  const sessions = new Map<string, StoredSession>();
+
+  return {
+    async getPassword() {
+      return password && { ...password };
+    },
+    async savePassword(input) {
+      password = checkPassword(input);
+    },
+    async addSession(input) {
+      const session = checkSession(input);
+      sessions.set(session.tokenHash, session);
+    },
+    async findSession(tokenHash) {
+      const session = sessions.get(tokenHash);
+      return session ? { ...session } : null;
+    },
+    async removeSession(tokenHash) {
+      sessions.delete(tokenHash);
+    },
+  };
+}

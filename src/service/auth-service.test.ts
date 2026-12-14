@@ -1,0 +1,230 @@
+import { describe, expect, it, vi } from "vitest";
+import { createInMemoryAuthRepository } from "@/data/auth-repository";
+import type { AuthConfig } from "./auth-config";
+import {
+  CONFIRMATION_MISMATCH,
+  createAuthService,
+  PASSWORD_INCORRECT,
+  PASSWORD_REQUIRED,
+  PASSWORD_UNCHANGED,
+  passwordTooShort,
+} from "./auth-service";
+import { hashPassword } from "./password";
+
+const DAY = 24 * 60 * 60 * 1000;
+const START = new Date("2026-12-14T09:00:00Z");
+
+function setup(overrides: Partial<AuthConfig> = {}) {
+  const config: AuthConfig = {
+    mode: "rotation",
+    password: "mot-de-passe-initial",
+    passwordMaxAgeDays: 90,
+    passwordMinLength: 12,
+    sessionMaxAgeHours: 12,
+    secureCookies: false,
+    ...overrides,
+  };
+  let now = START;
+  const repository = createInMemoryAuthRepository();
+  const service = createAuthService({ config, repository, now: () => now });
+  return {
+    service,
+    repository,
+    advance: (ms: number) => {
+      now = new Date(now.getTime() + ms);
+    },
+  };
+}
+
+async function loggedIn(context: ReturnType<typeof setup>, password = "mot-de-passe-initial") {
+  const result = await context.service.login(password);
+  if (!result.ok) throw new Error("login failed");
+  return result.session.token;
+}
+
+describe("connexion", () => {
+  // Lot 2 · critère 1 : sans connexion, toute page renvoie vers la connexion.
+  it("demande la connexion sans jeton, avec un jeton inconnu ou expiré", async () => {
+    const context = setup();
+    const token = await loggedIn(context);
+
+    expect(await context.service.access(undefined)).toBe("login");
+    expect(await context.service.access("inconnu")).toBe("login");
+    context.advance(13 * 60 * 60 * 1000);
+    expect(await context.service.access(token)).toBe("login");
+  });
+
+  // Lot 2 · critère 1 : un mauvais mot de passe est refusé, aucune session n'est ouverte.
+  it("refuse un mauvais mot de passe sans ouvrir de session", async () => {
+    const { service, repository } = setup();
+    const addSession = vi.spyOn(repository, "addSession");
+
+    const result = await service.login("mauvais");
+
+    expect(result).toEqual({ ok: false, errors: { password: PASSWORD_INCORRECT } });
+    expect(addSession).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, null, 42, "", ["mot-de-passe-initial"]])("refuse une entrée invalide (%j)", async (input) => {
+    const { service, repository } = setup();
+    const addSession = vi.spyOn(repository, "addSession");
+
+    const result = await service.login(input);
+
+    expect(result.ok).toBe(false);
+    expect(addSession).not.toHaveBeenCalled();
+  });
+
+  it("ouvre une session qui expire après la durée configurée", async () => {
+    const { service } = setup({ mode: "fixed", sessionMaxAgeHours: 12 });
+
+    const result = await service.login("mot-de-passe-initial");
+
+    expect(result).toMatchObject({ ok: true, session: { expiresAt: new Date(START.getTime() + 12 * 60 * 60 * 1000) } });
+  });
+
+  it("annonce que le mot de passe est obligatoire", async () => {
+    const { service } = setup();
+    expect(await service.login("")).toEqual({ ok: false, errors: { password: PASSWORD_REQUIRED } });
+  });
+
+  it("ferme la session à la déconnexion", async () => {
+    const context = setup({ mode: "fixed" });
+    const token = await loggedIn(context);
+
+    await context.service.logout(token);
+
+    expect(await context.service.access(token)).toBe("login");
+  });
+});
+
+describe("mode rotation", () => {
+  // Lot 2 · critère 2 : à la première connexion, seul l'écran de changement est accessible.
+  it("impose le changement à la première connexion", async () => {
+    const context = setup();
+    const token = await loggedIn(context);
+
+    expect(await context.service.access(token)).toBe("change-password");
+  });
+
+  // Lot 2 · critère 2 : un nouveau mot de passe identique à l'ancien est refusé.
+  it("refuse un nouveau mot de passe identique à l'ancien", async () => {
+    const context = setup();
+    const token = await loggedIn(context);
+    const savePassword = vi.spyOn(context.repository, "savePassword");
+
+    const result = await context.service.changePassword(token, {
+      newPassword: "mot-de-passe-initial",
+      confirmation: "mot-de-passe-initial",
+    });
+
+    expect(result).toEqual({ ok: false, errors: { newPassword: PASSWORD_UNCHANGED } });
+    expect(savePassword).not.toHaveBeenCalled();
+  });
+
+  it("donne accès après le changement, puis le nouveau mot de passe remplace l'ancien", async () => {
+    const context = setup();
+    const token = await loggedIn(context);
+
+    const result = await context.service.changePassword(token, {
+      newPassword: "un nouveau mot de passe",
+      confirmation: "un nouveau mot de passe",
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(await context.service.access(token)).toBe("granted");
+    expect(await context.service.login("mot-de-passe-initial")).toEqual({
+      ok: false,
+      errors: { password: PASSWORD_INCORRECT },
+    });
+    expect((await context.service.login("un nouveau mot de passe")).ok).toBe(true);
+  });
+
+  // Lot 2 · critère 2 : un mot de passe plus vieux que AUTH_PASSWORD_MAX_AGE_DAYS impose le changement.
+  it("impose le changement quand le mot de passe a dépassé sa durée de validité", async () => {
+    const context = setup({ passwordMaxAgeDays: 90, sessionMaxAgeHours: 24 * 365 });
+    await context.repository.savePassword({ hash: await hashPassword("un nouveau mot de passe"), changedAt: START });
+    const token = await loggedIn(context, "un nouveau mot de passe");
+
+    context.advance(89 * DAY);
+    expect(await context.service.access(token)).toBe("granted");
+    context.advance(2 * DAY);
+    expect(await context.service.access(token)).toBe("change-password");
+  });
+
+  it("refuse un mot de passe trop court ou une confirmation différente", async () => {
+    const context = setup({ passwordMinLength: 12 });
+    const token = await loggedIn(context);
+
+    expect(await context.service.changePassword(token, { newPassword: "court", confirmation: "court" })).toEqual({
+      ok: false,
+      errors: { newPassword: passwordTooShort(12) },
+    });
+    expect(
+      await context.service.changePassword(token, {
+        newPassword: "un nouveau mot de passe",
+        confirmation: "un autre mot de passe",
+      }),
+    ).toEqual({ ok: false, errors: { confirmation: CONFIRMATION_MISMATCH } });
+  });
+
+  it.each([null, "texte", { newPassword: 42, confirmation: 42 }, { newPassword: ["a"], confirmation: "a" }])(
+    "refuse une entrée de changement invalide (%j)",
+    async (input) => {
+      const context = setup();
+      const token = await loggedIn(context);
+      const savePassword = vi.spyOn(context.repository, "savePassword");
+
+      const result = await context.service.changePassword(token, input);
+
+      expect(result.ok).toBe(false);
+      expect(savePassword).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuse le changement sans session valide", async () => {
+    const { service, repository } = setup();
+    const savePassword = vi.spyOn(repository, "savePassword");
+
+    const result = await service.changePassword("inconnu", {
+      newPassword: "un nouveau mot de passe",
+      confirmation: "un nouveau mot de passe",
+    });
+
+    expect(result.ok).toBe(false);
+    expect(savePassword).not.toHaveBeenCalled();
+  });
+});
+
+describe("mode fixed", () => {
+  // Lot 2 · critère 3 : connexion avec AUTH_PASSWORD, aucun changement jamais demandé.
+  it("donne accès avec AUTH_PASSWORD et ne demande jamais de changement", async () => {
+    const context = setup({ mode: "fixed", sessionMaxAgeHours: 24 * 1000 });
+    const token = await loggedIn(context);
+
+    expect(await context.service.access(token)).toBe("granted");
+    context.advance(400 * DAY);
+    expect(await context.service.access(token)).toBe("granted");
+  });
+
+  it("refuse tout changement de mot de passe", async () => {
+    const context = setup({ mode: "fixed" });
+    const token = await loggedIn(context);
+
+    const result = await context.service.changePassword(token, {
+      newPassword: "un nouveau mot de passe",
+      confirmation: "un nouveau mot de passe",
+    });
+
+    expect(result.ok).toBe(false);
+  });
+});
+
+describe("mode off", () => {
+  // Lot 2 · critère 4 : toutes les pages s'affichent sans connexion.
+  it("donne accès sans jeton", async () => {
+    const { service } = setup({ mode: "off", password: null });
+
+    expect(await service.access(undefined)).toBe("granted");
+  });
+});
