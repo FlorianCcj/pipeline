@@ -23,28 +23,65 @@ export function openDatabase(config: DatabaseConfig): Client {
   return createClient({ url: config.url, authToken: config.authToken });
 }
 
-const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS prospects (
-    id TEXT PRIMARY KEY,
-    last_name TEXT NOT NULL,
-    first_name TEXT,
-    created_at TEXT NOT NULL
-  )`,
-  // Single row (id = 1): the password chosen by the user in rotation mode, hashed.
-  `CREATE TABLE IF NOT EXISTS auth_password (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    hash TEXT NOT NULL,
-    changed_at TEXT NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS auth_sessions (
-    token_hash TEXT PRIMARY KEY,
-    expires_at TEXT NOT NULL
-  )`,
+/**
+ * Versioned migrations (D-24, replaces D-19): each entry runs once, in order, in one transaction,
+ * and is recorded in schema_migrations. Never edit an entry that has shipped: add a new one.
+ */
+const MIGRATIONS: string[][] = [
+  // 1. Lots 1 and 2. IF NOT EXISTS: databases created before the migrations already have these tables.
+  [
+    `CREATE TABLE IF NOT EXISTS prospects (
+      id TEXT PRIMARY KEY,
+      last_name TEXT NOT NULL,
+      first_name TEXT,
+      created_at TEXT NOT NULL
+    )`,
+    // Single row (id = 1): the password chosen by the user in rotation mode, hashed.
+    `CREATE TABLE IF NOT EXISTS auth_password (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      hash TEXT NOT NULL,
+      changed_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS auth_sessions (
+      token_hash TEXT PRIMARY KEY,
+      expires_at TEXT NOT NULL
+    )`,
+  ],
+  // 2. Lot 3: the prospect's sheet.
+  [
+    "ALTER TABLE prospects ADD COLUMN birth_date TEXT",
+    `CREATE TABLE prospect_emails (
+      prospect_id TEXT NOT NULL REFERENCES prospects (id),
+      position INTEGER NOT NULL,
+      address TEXT NOT NULL,
+      PRIMARY KEY (prospect_id, position)
+    )`,
+    `CREATE TABLE prospect_phones (
+      prospect_id TEXT NOT NULL REFERENCES prospects (id),
+      position INTEGER NOT NULL,
+      number TEXT NOT NULL,
+      PRIMARY KEY (prospect_id, position)
+    )`,
+  ],
 ];
 
-/** Creates the tables that do not exist yet (D-19). */
+/** Applies the migrations the database has not seen yet. */
 export async function migrate(client: Client): Promise<void> {
-  await client.batch(SCHEMA, "write");
+  await client.execute(
+    "CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)",
+  );
+  const { rows } = await client.execute("SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations");
+  const current = Number(rows[0].version);
+
+  for (let version = current + 1; version <= MIGRATIONS.length; version++) {
+    await client.batch(
+      [
+        ...MIGRATIONS[version - 1],
+        { sql: "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)", args: [version, new Date().toISOString()] },
+      ],
+      "write",
+    );
+  }
 }
 
 /**

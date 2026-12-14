@@ -20,4 +20,10 @@ export const prospectRepository = createSqlProspectRepository(getDatabase);
 export const authRepository = createSqlAuthRepository(getDatabase);
 
 export type { AuthRepository, StoredPassword, StoredSession } from "./auth-repository";
-export type { NewProspect, Prospect, ProspectRepository } from "./prospect-repository";
+export type {
+  NewProspect,
+  Prospect,
+  ProspectChanges,
+  ProspectDetails,
+  ProspectRepository,
+} from "./prospect-repository";

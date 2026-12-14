@@ -60,3 +60,85 @@ describe("prospects", () => {
     expect(await service.list()).toEqual([]);
   });
 });
+
+describe("fiche d'un prospect", () => {
+  const sheet = { lastName: "Martin", firstName: "Claire", birthDate: "", emails: [] as string[], phones: [] as string[] };
+
+  async function withProspect() {
+    const app = await startApp();
+    const added = await app.service.add({ lastName: "Martin", firstName: "Claire" });
+    if (!added.ok) throw new Error("add failed");
+    return { ...app, id: added.prospect.id };
+  }
+
+  // Lot 3 · critère 1 : j'ajoute deux adresses mail, la fiche affiche les deux.
+  it("garde deux adresses mail", async () => {
+    const { service, id } = await withProspect();
+
+    await service.update(id, { ...sheet, emails: ["claire@exemple.fr", "c.martin@travail.fr"] });
+
+    expect((await service.get(id))?.emails).toEqual(["claire@exemple.fr", "c.martin@travail.fr"]);
+  });
+
+  // Lot 3 · critère 2 : un mail mal formé ou une date de naissance future sont refusés, rien n'est écrit.
+  it("refuse un mail mal formé et une date de naissance future sans rien écrire", async () => {
+    const { service, id } = await withProspect();
+
+    const result = await service.update(id, { ...sheet, birthDate: "2999-01-01", emails: ["pas-un-mail"] });
+
+    expect(result).toMatchObject({ ok: false, errors: { birthDate: expect.any(String), "emails.0": expect.any(String) } });
+    expect(await service.get(id)).toMatchObject({ birthDate: null, emails: [] });
+  });
+
+  // Lot 3 · critère 3 : une fiche modifiée est toujours là après un redémarrage.
+  it("garde les modifications après un redémarrage", async () => {
+    const { client, service, id } = await withProspect();
+    await service.update(id, {
+      ...sheet,
+      firstName: "Claire-Marie",
+      birthDate: "1985-04-12",
+      emails: ["claire@exemple.fr"],
+      phones: ["06 12 34 56 78"],
+    });
+    client.close();
+
+    const restarted = await startApp();
+
+    expect(await restarted.service.get(id)).toEqual({
+      id,
+      lastName: "Martin",
+      firstName: "Claire-Marie",
+      birthDate: "1985-04-12",
+      emails: ["claire@exemple.fr"],
+      phones: ["06 12 34 56 78"],
+    });
+  });
+
+  // Lot 3 · critère 4 : j'efface le prospect, toutes ses données sont supprimées.
+  it("efface le prospect et toutes ses données", async () => {
+    const { client, service, id } = await withProspect();
+    await service.update(id, { ...sheet, emails: ["claire@exemple.fr"], phones: ["06 12 34 56 78"] });
+
+    expect(await service.remove(id)).toBe(true);
+
+    for (const table of await prospectTables(client)) {
+      const { rows } = await client.execute({ sql: `SELECT COUNT(*) AS n FROM ${table.name} WHERE ${table.column} = ?`, args: [id] });
+      expect(Number(rows[0].n), table.name).toBe(0);
+    }
+  });
+});
+
+/** Every table that holds data about a prospect: its own row, or rows that point to it. */
+async function prospectTables(client: Client) {
+  const { rows } = await client.execute("SELECT name FROM sqlite_master WHERE type = 'table'");
+  const tables: Array<{ name: string; column: string }> = [];
+  for (const row of rows) {
+    const name = String(row.name);
+    const columns = await client.execute(`PRAGMA table_info(${name})`);
+    const names = columns.rows.map((column) => String(column.name));
+    if (name === "prospects") tables.push({ name, column: "id" });
+    else if (names.includes("prospect_id")) tables.push({ name, column: "prospect_id" });
+  }
+  expect(tables.length).toBeGreaterThan(1);
+  return tables;
+}

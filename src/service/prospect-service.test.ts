@@ -1,9 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { createInMemoryProspectRepository } from "@/data/prospect-repository";
 import {
+  BIRTH_DATE_IN_FUTURE,
+  BIRTH_DATE_INVALID,
   createProspectService,
+  EMAIL_INVALID,
   FIRST_NAME_INVALID,
   LAST_NAME_REQUIRED,
+  PHONE_INVALID,
+  PROSPECT_NOT_FOUND,
   type ProspectInput,
 } from "./prospect-service";
 
@@ -100,5 +105,147 @@ describe("liste des prospects", () => {
     await service.add({ lastName: "Martin", firstName: "Claire" });
 
     expect(await service.list()).toMatchObject([{ lastName: "Martin", firstName: "Claire" }]);
+  });
+});
+
+describe("fiche d'un prospect", () => {
+  const TODAY = "2026-12-14";
+
+  async function sheetSetup() {
+    const repository = createInMemoryProspectRepository();
+    const update = vi.spyOn(repository, "update");
+    const service = createProspectService(repository, { today: () => TODAY });
+    const added = await service.add({ lastName: "Martin", firstName: "Claire" });
+    if (!added.ok) throw new Error("add failed");
+    return { service, repository, update, id: added.prospect.id };
+  }
+
+  const sheet = (changes: Record<string, unknown> = {}) => ({
+    lastName: "Martin",
+    firstName: "Claire",
+    birthDate: "",
+    emails: [],
+    phones: [],
+    ...changes,
+  });
+
+  it("ouvre une fiche vide au départ", async () => {
+    const { service, id } = await sheetSetup();
+
+    expect(await service.get(id)).toEqual({
+      id,
+      lastName: "Martin",
+      firstName: "Claire",
+      birthDate: null,
+      emails: [],
+      phones: [],
+    });
+  });
+
+  // Lot 3 · critère 1 : j'ajoute deux adresses mail, la fiche affiche les deux.
+  it("enregistre deux adresses mail", async () => {
+    const { service, id } = await sheetSetup();
+
+    const result = await service.update(id, sheet({ emails: ["claire@exemple.fr", " c.martin@travail.fr "] }));
+
+    expect(result.ok).toBe(true);
+    expect((await service.get(id))?.emails).toEqual(["claire@exemple.fr", "c.martin@travail.fr"]);
+  });
+
+  it("enregistre la date de naissance et les téléphones, et ignore les lignes vides", async () => {
+    const { service, id } = await sheetSetup();
+
+    await service.update(id, sheet({ birthDate: "1985-04-12", phones: ["06 12 34 56 78", "", "+33 1 23 45 67 89"], emails: [""] }));
+
+    expect(await service.get(id)).toMatchObject({
+      birthDate: "1985-04-12",
+      phones: ["06 12 34 56 78", "+33 1 23 45 67 89"],
+      emails: [],
+    });
+  });
+
+  // Lot 3 · critère 2 : un mail mal formé est refusé avec un message.
+  it("refuse un mail mal formé, avec un message sur la bonne ligne", async () => {
+    const { service, update, id } = await sheetSetup();
+
+    const result = await service.update(id, sheet({ emails: ["claire@exemple.fr", "claire.exemple.fr"] }));
+
+    expect(result).toEqual({ ok: false, errors: { "emails.1": EMAIL_INVALID } });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  // Lot 3 · critère 2 : une date de naissance dans le futur est refusée avec un message.
+  it("refuse une date de naissance dans le futur", async () => {
+    const { service, update, id } = await sheetSetup();
+
+    expect(await service.update(id, sheet({ birthDate: "2026-12-15" }))).toEqual({
+      ok: false,
+      errors: { birthDate: BIRTH_DATE_IN_FUTURE },
+    });
+    expect((await service.update(id, sheet({ birthDate: TODAY }))).ok).toBe(true);
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it.each(["2026-02-30", "12/04/1985", "demain", 19850412])("refuse une date de naissance invalide (%j)", async (birthDate) => {
+    const { service, update, id } = await sheetSetup();
+
+    expect(await service.update(id, sheet({ birthDate }))).toEqual({
+      ok: false,
+      errors: { birthDate: BIRTH_DATE_INVALID },
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it.each(["12", "06-12-34-56-78-90-12-34", "appelle-moi", "06 12 + 34 56"])("refuse un téléphone invalide (%j)", async (phone) => {
+    const { service, update, id } = await sheetSetup();
+
+    expect(await service.update(id, sheet({ phones: [phone] }))).toEqual({
+      ok: false,
+      errors: { "phones.0": PHONE_INVALID },
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["un nom vide", { lastName: " " }, "lastName"],
+    ["des mails qui ne sont pas une liste", { emails: "claire@exemple.fr" }, "emails"],
+    ["un mail qui n'est pas du texte", { emails: [42] }, "emails.0"],
+    ["des téléphones qui ne sont pas une liste", { phones: { 0: "0612345678" } }, "phones"],
+  ])("refuse %s", async (_label, changes, field) => {
+    const { service, update, id } = await sheetSetup();
+
+    const result = await service.update(id, sheet(changes));
+
+    expect(result.ok).toBe(false);
+    expect(result.ok ? {} : result.errors).toHaveProperty([field]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, 42, "", ["id"]])("refuse un identifiant invalide (%j) sans appeler le dépôt", async (id) => {
+    const { service, update } = await sheetSetup();
+
+    expect(await service.get(id)).toBeNull();
+    expect(await service.update(id, sheet())).toEqual({ ok: false, errors: { form: PROSPECT_NOT_FOUND } });
+    expect(await service.remove(id)).toBe(false);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("ne trouve pas de prospect pour un identifiant inconnu", async () => {
+    const { service } = await sheetSetup();
+
+    expect(await service.get("inconnu")).toBeNull();
+    expect(await service.update("inconnu", sheet())).toEqual({ ok: false, errors: { form: PROSPECT_NOT_FOUND } });
+    expect(await service.remove("inconnu")).toBe(false);
+  });
+
+  // Lot 3 · critère 4 : j'efface le prospect, ses données disparaissent.
+  it("efface un prospect et sa fiche", async () => {
+    const { service, id } = await sheetSetup();
+    await service.update(id, sheet({ emails: ["claire@exemple.fr"] }));
+
+    expect(await service.remove(id)).toBe(true);
+
+    expect(await service.get(id)).toBeNull();
+    expect(await service.list()).toEqual([]);
   });
 });

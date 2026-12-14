@@ -12,6 +12,7 @@ Source : `INTENT.md`. Un lot est une chose que l'utilisateur fait de bout en bou
 | 1.3     | 2026-12-13 | Fichier déplacé à la racine (`lots.md`) ; titres « Lot N · … », critères en cases à cocher. |
 | 1.4     | 2026-12-13 | D-13 : prénom facultatif. Décisions techniques dans `DECISIONS.md` (à partir de D-14). |
 | 1.5     | 2026-12-14 | Lot 2 livré : critères cochés. |
+| 1.6     | 2026-12-14 | Lot 3 livré : critères cochés. L'effacement couvre toute table qui pointe vers le prospect ; les lots 4 et 6 y ajoutent échanges et événements. |
 
 ## Décisions
 
@@ -66,10 +67,10 @@ Depuis la liste, j'ouvre la fiche d'un prospect. J'y ajoute sa date de naissance
 
 Critères d'acceptation :
 
-- [ ] Étant donné une fiche, quand j'ajoute deux adresses mail, alors la fiche affiche les deux.
-- [ ] Étant donné une fiche, quand je saisis un mail mal formé ou une date de naissance dans le futur, alors la valeur est refusée avec un message.
-- [ ] Étant donné une fiche modifiée, quand je la rouvre après un redémarrage, alors les modifications sont là.
-- [ ] Étant donné une fiche, quand j'efface le prospect, alors ses données, ses échanges et ses événements (y compris externes, une fois le lot 6 livré) sont supprimés.
+- [x] Étant donné une fiche, quand j'ajoute deux adresses mail, alors la fiche affiche les deux.
+- [x] Étant donné une fiche, quand je saisis un mail mal formé ou une date de naissance dans le futur, alors la valeur est refusée avec un message.
+- [x] Étant donné une fiche modifiée, quand je la rouvre après un redémarrage, alors les modifications sont là.
+- [x] Étant donné une fiche, quand j'efface le prospect, alors ses données, ses échanges et ses événements (y compris externes, une fois le lot 6 livré) sont supprimés.
 
 ## Lot 4 · Enregistrer un contact et planifier le suivant
 

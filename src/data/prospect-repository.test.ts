@@ -16,8 +16,17 @@ import {
   createSqlProspectRepository,
   InvalidProspectError,
   type NewProspect,
+  type ProspectChanges,
   type ProspectRepository,
 } from "./prospect-repository";
+
+const changes: ProspectChanges = {
+  lastName: "Martin",
+  firstName: "Claire",
+  birthDate: "1985-04-12",
+  emails: [],
+  phones: [],
+};
 
 const cleanups: Array<() => void> = [];
 
@@ -106,6 +115,76 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
     const names = (await repository.list()).map((p) => `${p.lastName} ${p.firstName}`);
 
     expect(names).toEqual(["Bernard Zoé", "Martin Claire", "Martin Paul"]);
+  });
+
+  it("ouvre la fiche d'un prospect, vide au départ", async () => {
+    const repository = await create();
+    const { id } = await repository.add({ lastName: "Martin", firstName: "Claire" });
+
+    expect(await repository.get(id)).toEqual({
+      id,
+      lastName: "Martin",
+      firstName: "Claire",
+      birthDate: null,
+      emails: [],
+      phones: [],
+    });
+    expect(await repository.get("inconnu")).toBeNull();
+  });
+
+  it("remplace la fiche, mails et téléphones dans l'ordre", async () => {
+    const repository = await create();
+    const { id } = await repository.add({ lastName: "Martin", firstName: "Claire" });
+
+    await repository.update(id, { ...changes, emails: ["a@exemple.fr", "b@exemple.fr"], phones: ["0611111111"] });
+    const updated = await repository.update(id, {
+      ...changes,
+      lastName: "Durand",
+      emails: ["c@exemple.fr", "a@exemple.fr"],
+      phones: [],
+    });
+
+    const expected = { id, ...changes, lastName: "Durand", emails: ["c@exemple.fr", "a@exemple.fr"], phones: [] };
+    expect(updated).toEqual(expected);
+    expect(await repository.get(id)).toEqual(expected);
+    expect(await repository.list()).toEqual([{ id, lastName: "Durand", firstName: "Claire" }]);
+  });
+
+  it("ne modifie rien pour un identifiant inconnu", async () => {
+    const repository = await create();
+
+    expect(await repository.update("inconnu", changes)).toBeNull();
+    expect(await repository.list()).toEqual([]);
+  });
+
+  it("efface un prospect et toute sa fiche", async () => {
+    const repository = await create();
+    const { id } = await repository.add({ lastName: "Martin", firstName: "Claire" });
+    const other = await repository.add({ lastName: "Bernard", firstName: null });
+    await repository.update(id, { ...changes, emails: ["a@exemple.fr"], phones: ["0611111111"] });
+
+    expect(await repository.remove(id)).toBe(true);
+    expect(await repository.remove(id)).toBe(false);
+
+    expect(await repository.get(id)).toBeNull();
+    expect(await repository.list()).toEqual([other]);
+  });
+
+  it.each([
+    ["un nom vide", { lastName: "" }],
+    ["une date de naissance mal formée", { birthDate: "12/04/1985" }],
+    ["des mails qui ne sont pas une liste", { emails: "a@exemple.fr" }],
+    ["un mail vide", { emails: [""] }],
+    ["un téléphone qui n'est pas du texte", { phones: [611111111] }],
+  ])("refuse d'écrire une fiche avec %s, et n'écrit rien", async (_label, malformed) => {
+    const repository = await create();
+    const { id } = await repository.add({ lastName: "Martin", firstName: "Claire" });
+    const before = await repository.get(id);
+
+    await expect(
+      repository.update(id, { ...changes, ...malformed } as unknown as ProspectChanges),
+    ).rejects.toThrow(InvalidProspectError);
+    expect(await repository.get(id)).toEqual(before);
   });
 
   // Issue #9 : les noms accentués se trient à la française, quelle que soit l'implémentation.

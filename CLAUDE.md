@@ -8,7 +8,7 @@ Lis INTENT.md avant tout travail.
 
 ## État du projet
 
-Architecture en 3 couches. Lot 1 livré : ajout et liste des prospects (`/prospects`, `/` y redirige), base SQLite via `@libsql/client`. Lot 2 livré : connexion par mot de passe unique (`/connexion`, `/mot-de-passe`), selon `AUTH_MODE`. Le produit à construire est décrit dans `INTENT.md` : c'est la source de vérité des exigences tant qu'il n'existe pas de specs (CDC/TAD/CDR/ADR). Lis-le avant toute proposition.
+Architecture en 3 couches. Lot 1 livré : ajout et liste des prospects (`/prospects`, `/` y redirige), base SQLite via `@libsql/client`. Lot 2 livré : connexion par mot de passe unique (`/connexion`, `/mot-de-passe`), selon `AUTH_MODE`. Lot 3 livré : fiche prospect (`/prospects/[id]`) avec date de naissance, mails, téléphones et effacement. Le produit à construire est décrit dans `INTENT.md` : c'est la source de vérité des exigences tant qu'il n'existe pas de specs (CDC/TAD/CDR/ADR). Lis-le avant toute proposition.
 
 Le découpage en lots validé, avec ses critères d'acceptation et sa table de décisions (D-xx), est dans `lots.md`. Les lots se livrent dans l'ordre.
 
@@ -54,6 +54,7 @@ Sens des dépendances : présentation → service → données. Rien ne remonte.
 - Écritures : Server Actions (`"use server"`) dans `src/app/…/actions.ts`, qui appellent le service. Lectures à chaque requête dans un `<Suspense>` après `connection()`, sans `"use cache"` (D-16).
 - `src/config/` : seul accès à `process.env` (`env.get`, `env.require`). Chaque couche y prend seulement ses variables (`readDatabaseConfig` pour la base) ; la présentation ne l'importe pas (D-20).
 - Authentification (D-23) : `src/proxy.ts` demande `getAuthService().access(jeton)` avant chaque page et renvoie vers `/connexion` ou `/mot-de-passe` ; chaque Server Action qui touche aux données commence par `await requireAccess()` (`src/app/auth-actions.ts`). `src/instrumentation.ts` arrête le serveur au démarrage si la configuration d'authentification est fausse. Variables `AUTH_*` dans `.env.example` ; en local, mets `AUTH_PASSWORD` (ou `AUTH_MODE=off`) dans `.env.local`.
+- Schéma : migrations versionnées dans `src/data/database.ts` (`MIGRATIONS`, D-24) ; ajoute une entrée, ne modifie jamais une entrée livrée. Une table qui contient des données d'un prospect a une colonne `prospect_id` et s'ajoute à l'effacement (`PROSPECT_CHILD_TABLES`).
 - `service/`, `data/` et `config/` commencent par `import "server-only"` : le build échoue si un Client Component les importe.
 - `eslint.config.mjs` (`layerRule`) interdit les imports qui violent ce sens, React et Next.js dans le service, un client de base hors de `src/data/`, et `process.env` hors de `src/config/`. Ces contrôles passent donc par `pnpm lint` ; seuls ceux des couleurs en dur et des contrôles bruts de `presentation.md` restent des `grep`.
 

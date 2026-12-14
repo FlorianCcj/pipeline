@@ -27,6 +27,12 @@ describe("liste des prospects", () => {
     const items = screen.getAllByRole("listitem").map((item) => item.textContent);
     expect(items).toEqual(["Martin Claire", "Bernard"]);
   });
+
+  it("ouvre la fiche de chaque prospect", () => {
+    render(<ProspectList prospects={[{ id: "abc", lastName: "Martin", firstName: "Claire" }]} />);
+
+    expect(screen.getByRole("link", { name: "Martin Claire" }).getAttribute("href")).toBe("/prospects/abc");
+  });
 });
 
 describe("formulaire d'ajout d'un prospect", () => {
