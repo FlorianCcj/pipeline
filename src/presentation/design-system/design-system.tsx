@@ -9,6 +9,7 @@ import {
 } from "@/presentation/components/ui/card";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
+import { Textarea } from "@/presentation/components/ui/textarea";
 
 import { ThemeToggle } from "./theme-toggle";
 
@@ -114,6 +115,10 @@ export function DesignSystem() {
             <p id="ds-date-hint" className="text-sm text-destructive">
               Indique une date pour clôturer l&apos;entretien.
             </p>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="ds-note">Note (zone de texte)</Label>
+            <Textarea id="ds-note" defaultValue="Rappeler après la réunion de budget." />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="ds-off">Champ désactivé</Label>

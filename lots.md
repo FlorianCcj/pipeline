@@ -13,6 +13,7 @@ Source : `INTENT.md`. Un lot est une chose que l'utilisateur fait de bout en bou
 | 1.4     | 2026-12-13 | D-13 : prénom facultatif. Décisions techniques dans `DECISIONS.md` (à partir de D-14). |
 | 1.5     | 2026-12-14 | Lot 2 livré : critères cochés. |
 | 1.6     | 2026-12-14 | Lot 3 livré : critères cochés. L'effacement couvre toute table qui pointe vers le prospect ; les lots 4 et 6 y ajoutent échanges et événements. |
+| 1.7     | 2026-12-14 | Lot 4 livré : critères cochés. L'effacement d'un prospect couvre ses échanges et son événement. |
 
 ## Décisions
 
@@ -78,10 +79,10 @@ Sur la fiche, j'enregistre un échange : date, note et date du prochain contact.
 
 Critères d'acceptation :
 
-- [ ] Étant donné un échange en cours de saisie, quand je le clôture sans date de prochain contact, alors la clôture est refusée.
-- [ ] Étant donné un échange clôturé avec une date de prochain contact, quand j'ouvre « À contacter », alors le prospect y figure à cette date.
-- [ ] Étant donné un prochain contact daté d'aujourd'hui ou d'avant, quand j'ouvre « À contacter », alors il apparaît en tête, marqué comme dû (rouge de marge).
-- [ ] Étant donné un événement planifié, quand je change sa date, alors « À contacter » affiche la nouvelle date et l'ancienne disparaît.
+- [x] Étant donné un échange en cours de saisie, quand je le clôture sans date de prochain contact, alors la clôture est refusée.
+- [x] Étant donné un échange clôturé avec une date de prochain contact, quand j'ouvre « À contacter », alors le prospect y figure à cette date.
+- [x] Étant donné un prochain contact daté d'aujourd'hui ou d'avant, quand j'ouvre « À contacter », alors il apparaît en tête, marqué comme dû (rouge de marge).
+- [x] Étant donné un événement planifié, quand je change sa date, alors « À contacter » affiche la nouvelle date et l'ancienne disparaît.
 
 ## Lot 5 · Faire avancer un prospect dans son cycle de vie
 

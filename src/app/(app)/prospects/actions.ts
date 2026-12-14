@@ -1,11 +1,14 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { emptyExchangeForm, type ExchangeFormState } from "@/presentation/contacts/exchange-state";
+import type { NextContactFormState } from "@/presentation/contacts/next-contact-form";
 import type { ProspectFormState } from "@/presentation/prospects/prospect-form";
 import type { ProspectSheetFormState } from "@/presentation/prospects/prospect-sheet";
 import { sheetValues } from "@/presentation/prospects/sheet-values";
-import { prospectService } from "@/service";
-import { requireAccess } from "../auth-actions";
+import { contactService, prospectService, today } from "@/service";
+import { requireAccess } from "@/app/auth-actions";
 
 // Server Actions (D-17): run on the server. The service checks every input (D-22).
 
@@ -61,4 +64,43 @@ function text(formData: FormData, name: string): string {
 
 function texts(formData: FormData, name: string): string[] {
   return formData.getAll(name).map((value) => (typeof value === "string" ? value : ""));
+}
+
+/** Closes an exchange and plans the next contact (lot 4). */
+export async function closeExchange(
+  prospectId: string,
+  previous: ExchangeFormState,
+  formData: FormData,
+): Promise<ExchangeFormState> {
+  await requireAccess();
+  const values = {
+    date: text(formData, "date"),
+    note: text(formData, "note"),
+    nextContactDate: text(formData, "nextContactDate"),
+  };
+  const result = await contactService.closeExchange(prospectId, values);
+  const revision = (Number(previous?.revision) || 0) + 1;
+
+  if (!result.ok) {
+    return { values, errors: result.errors, saved: false, revision };
+  }
+  refresh();
+  return { ...emptyExchangeForm(today()), saved: true, revision };
+}
+
+/** Moves the next contact to another date (lot 4). */
+export async function moveNextContact(
+  prospectId: string,
+  previous: NextContactFormState,
+  formData: FormData,
+): Promise<NextContactFormState> {
+  await requireAccess();
+  const result = await contactService.moveNextContact(prospectId, text(formData, "date"));
+  const revision = (Number(previous?.revision) || 0) + 1;
+
+  if (!result.ok) {
+    return { errors: result.errors, saved: false, revision };
+  }
+  refresh();
+  return { errors: {}, saved: true, revision };
 }

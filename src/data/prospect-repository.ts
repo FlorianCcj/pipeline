@@ -97,7 +97,7 @@ function byName(a: Prospect, b: Prospect): number {
 }
 
 /** Tables that hold a prospect's data, by the column that points to it. Erasing clears them all. */
-const PROSPECT_CHILD_TABLES = ["prospect_emails", "prospect_phones"];
+const PROSPECT_CHILD_TABLES = ["prospect_emails", "prospect_phones", "exchanges", "contact_events"];
 
 export function createSqlProspectRepository(getClient: () => Promise<Client>): ProspectRepository {
   async function get(id: string): Promise<ProspectDetails | null> {

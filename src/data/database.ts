@@ -63,6 +63,24 @@ const MIGRATIONS: string[][] = [
       PRIMARY KEY (prospect_id, position)
     )`,
   ],
+  // 3. Lot 4: exchanges and the next contact, an event of the app's calendar (one per prospect).
+  [
+    `CREATE TABLE exchanges (
+      id TEXT PRIMARY KEY,
+      prospect_id TEXT NOT NULL REFERENCES prospects (id),
+      date TEXT NOT NULL,
+      note TEXT NOT NULL,
+      next_contact_date TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE contact_events (
+      id TEXT PRIMARY KEY,
+      prospect_id TEXT NOT NULL UNIQUE REFERENCES prospects (id),
+      date TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    "CREATE INDEX contact_events_by_date ON contact_events (date)",
+  ],
 ];
 
 /** Applies the migrations the database has not seen yet. */

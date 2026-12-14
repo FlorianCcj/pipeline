@@ -18,6 +18,12 @@ describe("DesignSystem", () => {
     }
   });
 
+  it("shows the multi-line field", () => {
+    render(<DesignSystem />);
+
+    expect(screen.getByLabelText("Note (zone de texte)").tagName).toBe("TEXTAREA");
+  });
+
   it("switches the dark class on the document", () => {
     render(<DesignSystem />);
 

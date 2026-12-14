@@ -7,8 +7,17 @@ import { buttonVariants } from "@/presentation/components/ui/button";
 import { prospectName } from "@/presentation/prospects/prospect-list";
 import { DeleteProspectButton, ProspectSheetForm } from "@/presentation/prospects/prospect-sheet";
 import { initialSheetState } from "@/presentation/prospects/sheet-values";
-import { prospectService } from "@/service";
-import { deleteProspect, updateProspect } from "../actions";
+import { ExchangeForm } from "@/presentation/contacts/exchange-form";
+import { ExchangeList } from "@/presentation/contacts/exchange-list";
+import { emptyExchangeForm } from "@/presentation/contacts/exchange-state";
+import { NextContactForm } from "@/presentation/contacts/next-contact-form";
+import { contactService, prospectService, today } from "@/service";
+import {
+  closeExchange,
+  deleteProspect,
+  moveNextContact,
+  updateProspect,
+} from "@/app/(app)/prospects/actions";
 
 export const metadata: Metadata = {
   title: "Fiche prospect · Pipeline",
@@ -33,11 +42,32 @@ async function ProspectSheet({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const prospect = await prospectService.get(id);
   if (!prospect) notFound();
+  const { exchanges, nextContact } = await contactService.history(prospect.id);
 
   return (
     <>
       <h1 className="text-3xl font-semibold text-foreground">{prospectName(prospect)}</h1>
       <ProspectSheetForm initialState={initialSheetState(prospect)} action={updateProspect.bind(null, prospect.id)} />
+      <section className="flex flex-col gap-4 border-t border-rule pt-6">
+        <h2 className="text-xl font-semibold text-foreground">Prochain contact</h2>
+        {nextContact ? (
+          <NextContactForm
+            date={nextContact.date}
+            initialState={{ errors: {}, saved: false, revision: 0 }}
+            action={moveNextContact.bind(null, prospect.id)}
+          />
+        ) : (
+          <p className="text-muted-foreground">Aucun prochain contact planifié : clôturez un échange pour en prévoir un.</p>
+        )}
+      </section>
+      <section className="flex flex-col gap-4 border-t border-rule pt-6">
+        <h2 className="text-xl font-semibold text-foreground">Nouvel échange</h2>
+        <ExchangeForm initialState={emptyExchangeForm(today())} action={closeExchange.bind(null, prospect.id)} />
+      </section>
+      <section className="flex flex-col gap-4 border-t border-rule pt-6">
+        <h2 className="text-xl font-semibold text-foreground">Échanges</h2>
+        <ExchangeList exchanges={exchanges} />
+      </section>
       <section className="flex flex-col gap-3 border-t border-rule pt-6">
         <h2 className="text-xl font-semibold text-foreground">Effacer</h2>
         <DeleteProspectButton action={deleteProspect.bind(null, prospect.id)} />

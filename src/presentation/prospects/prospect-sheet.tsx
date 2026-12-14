@@ -2,8 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
-import { Label } from "@/presentation/components/ui/label";
+import { Field, FieldError } from "@/presentation/components/field";
 
 export interface ProspectSheetValues {
   lastName: string;
@@ -24,35 +23,6 @@ export interface ProspectSheetFormState {
 }
 
 type ProspectSheetAction = (state: ProspectSheetFormState, formData: FormData) => Promise<ProspectSheetFormState>;
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  return message ? (
-    <p id={id} className="text-sm text-destructive">
-      {message}
-    </p>
-  ) : null;
-}
-
-interface FieldProps extends React.ComponentProps<typeof Input> {
-  id: string;
-  label: string;
-  error?: string;
-}
-
-function Field({ id, label, error, ...input }: FieldProps) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        {...input}
-      />
-      <FieldError id={`${id}-error`} message={error} />
-    </div>
-  );
-}
 
 interface Row {
   key: number;
