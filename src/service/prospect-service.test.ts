@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { createInMemoryProspectRepository } from "@/data/prospect-repository";
-import { createProspectService, LAST_NAME_REQUIRED } from "./prospect-service";
+import {
+  createProspectService,
+  FIRST_NAME_INVALID,
+  LAST_NAME_REQUIRED,
+  type ProspectInput,
+} from "./prospect-service";
+
+// Input forged by a client: the types say nothing at run time (D-22).
+const forged = (value: unknown) => value as ProspectInput;
 
 function setup() {
   const repository = createInMemoryProspectRepository();
@@ -44,6 +52,41 @@ describe("ajout d'un prospect", () => {
 
     expect(result).toEqual({ ok: false, errors: { lastName: LAST_NAME_REQUIRED } });
     expect(add).not.toHaveBeenCalled();
+  });
+
+  it("refuse un nom qui n'est pas du texte", async () => {
+    const { service, add } = setup();
+
+    const result = await service.add(forged({ lastName: 42, firstName: "Claire" }));
+
+    expect(result).toEqual({ ok: false, errors: { lastName: LAST_NAME_REQUIRED } });
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("refuse un prénom qui n'est pas du texte", async () => {
+    const { service, add } = setup();
+
+    const result = await service.add(forged({ lastName: "Martin", firstName: ["Claire"] }));
+
+    expect(result).toEqual({ ok: false, errors: { firstName: FIRST_NAME_INVALID } });
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("refuse une entrée qui n'est pas un objet", async () => {
+    const { service, add } = setup();
+
+    const result = await service.add(forged(null));
+
+    expect(result).toEqual({ ok: false, errors: { lastName: LAST_NAME_REQUIRED } });
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("ignore les champs inattendus", async () => {
+    const { service, add } = setup();
+
+    await service.add(forged({ lastName: "Martin", firstName: null, id: "imposé", admin: true }));
+
+    expect(add).toHaveBeenCalledWith({ lastName: "Martin", firstName: null });
   });
 
   it("annonce que le nom est obligatoire", () => {

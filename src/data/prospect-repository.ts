@@ -9,6 +9,31 @@ export interface Prospect {
 
 export type NewProspect = Omit<Prospect, "id">;
 
+/** Thrown when a repository is asked to write data that does not fit the database. */
+export class InvalidProspectError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidProspectError";
+  }
+}
+
+/**
+ * Integrity check before any write (D-22): the repository trusts no caller, not even the service.
+ * Returns only the known fields, so unexpected ones are never written.
+ */
+function checkNewProspect(input: unknown): NewProspect {
+  const value = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+  const { lastName, firstName } = value;
+
+  if (typeof lastName !== "string" || lastName.trim() === "") {
+    throw new InvalidProspectError("lastName must be a non-empty string");
+  }
+  if (firstName !== null && typeof firstName !== "string") {
+    throw new InvalidProspectError("firstName must be a string or null");
+  }
+  return { lastName, firstName };
+}
+
 export interface ProspectRepository {
   add(prospect: NewProspect): Promise<Prospect>;
   /** All prospects, sorted by last name then first name. */
@@ -28,8 +53,8 @@ function byName(a: Prospect, b: Prospect): number {
 export function createSqlProspectRepository(getClient: () => Promise<Client>): ProspectRepository {
   return {
     async add(input) {
+      const prospect: Prospect = { id: crypto.randomUUID(), ...checkNewProspect(input) };
       const client = await getClient();
-      const prospect: Prospect = { id: crypto.randomUUID(), ...input };
       await client.execute({
         sql: "INSERT INTO prospects (id, last_name, first_name, created_at) VALUES (?, ?, ?, ?)",
         args: [prospect.id, prospect.lastName, prospect.firstName, new Date().toISOString()],
@@ -57,7 +82,7 @@ export function createInMemoryProspectRepository(initial: Prospect[] = []): Pros
 
   return {
     async add(input) {
-      const prospect: Prospect = { id: crypto.randomUUID(), ...input };
+      const prospect: Prospect = { id: crypto.randomUUID(), ...checkNewProspect(input) };
       prospects.push(prospect);
       return prospect;
     },

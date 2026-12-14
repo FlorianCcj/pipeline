@@ -55,4 +55,19 @@ describe("formulaire d'ajout d'un prospect", () => {
     expect((screen.getByLabelText("Prénom (facultatif)") as HTMLInputElement).value).toBe("Claire");
     expect(action).toHaveBeenCalledOnce();
   });
+
+  it("affiche le message d'erreur renvoyé pour le prénom", async () => {
+    const action = vi.fn(
+      async (): Promise<ProspectFormState> => ({
+        errors: { firstName: "Le prénom est invalide." },
+        values: { lastName: "Martin", firstName: "" },
+      }),
+    );
+    render(<ProspectForm action={action} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    expect(await screen.findByText("Le prénom est invalide.")).toBeTruthy();
+    expect(screen.getByLabelText("Prénom (facultatif)").getAttribute("aria-invalid")).toBe("true");
+  });
 });

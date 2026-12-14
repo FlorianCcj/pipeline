@@ -14,6 +14,8 @@ import {
 import {
   createInMemoryProspectRepository,
   createSqlProspectRepository,
+  InvalidProspectError,
+  type NewProspect,
   type ProspectRepository,
 } from "./prospect-repository";
 
@@ -68,6 +70,31 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
     await repository.add({ lastName: "Martin", firstName: null });
 
     expect(await repository.list()).toMatchObject([{ lastName: "Martin", firstName: null }]);
+  });
+
+  it("refuse d'écrire un prospect sans nom, et n'écrit rien", async () => {
+    const repository = await create();
+
+    await expect(repository.add({ lastName: "  ", firstName: null })).rejects.toThrow(InvalidProspectError);
+    expect(await repository.list()).toEqual([]);
+  });
+
+  it("refuse d'écrire un prénom qui n'est ni du texte ni null, et n'écrit rien", async () => {
+    const repository = await create();
+    const malformed = { lastName: "Martin", firstName: 42 } as unknown as NewProspect;
+
+    await expect(repository.add(malformed)).rejects.toThrow(InvalidProspectError);
+    expect(await repository.list()).toEqual([]);
+  });
+
+  it("n'écrit que les champs connus", async () => {
+    const repository = await create();
+    const withExtra = { lastName: "Martin", firstName: null, admin: true } as unknown as NewProspect;
+
+    const prospect = await repository.add(withExtra);
+
+    expect(Object.keys(prospect).sort()).toEqual(["firstName", "id", "lastName"]);
+    expect(Object.keys((await repository.list())[0]).sort()).toEqual(["firstName", "id", "lastName"]);
   });
 
   it("trie la liste par nom puis par prénom", async () => {
