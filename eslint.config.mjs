@@ -12,6 +12,11 @@ const DOMAIN = ["@/domain", "@/domain/*", "**/domain", "**/domain/*"];
 const FRAMEWORK = ["react", "react/*", "react-dom", "react-dom/*", "next", "next/*"];
 const DATABASE_CLIENTS = ["@libsql/*", "better-sqlite3", "drizzle-orm", "drizzle-orm/*", "@prisma/*", "kysely"];
 
+// Presentation rules (.claude/rules/presentation.md, D-32): colors come from the theme tokens, controls from
+// the design system. Checked in string and template literals, where class names and styles live.
+const HARD_CODED_COLOR = String.raw`#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(|\b(bg|text|border|ring|fill|stroke)-(white|black|(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3})\b`;
+const COLOR_MESSAGE = "No hard-coded color: use a theme token (bg-background, text-primary, var(--token)...).";
+
 const NO_DATABASE_CLIENT = {
   group: DATABASE_CLIENTS,
   message: "Only the data layer (src/data/) talks to the database.",
@@ -86,6 +91,21 @@ const eslintConfig = defineConfig([
       NO_DATABASE_CLIENT,
     ],
   ),
+  {
+    files: ["src/app/**", "src/presentation/**"],
+    ignores: ["src/presentation/components/ui/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name=/^(button|input|select|textarea)$/]",
+          message: "No raw form control: use the design system (src/presentation/components/ui).",
+        },
+        { selector: `Literal[value=/${HARD_CODED_COLOR}/]`, message: COLOR_MESSAGE },
+        { selector: `TemplateElement[value.raw=/${HARD_CODED_COLOR}/]`, message: COLOR_MESSAGE },
+      ],
+    },
+  },
   // Only src/config/ reads the environment (D-20).
   {
     files: ["src/**"],

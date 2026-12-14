@@ -42,7 +42,7 @@ pnpm test     # Vitest, une passe (vitest run)
 pnpm exec vitest src/service/prospect-service.test.ts  # un seul fichier, en mode watch
 ```
 
-CI : `.github/workflows/ci.yml` lance le lint, les `grep` de `presentation.md`, les tests et le build sur chaque PR et sur chaque push vers `dev` et `main`. Le check `lint, test, build` est exigé avant toute fusion dans `main` (D-21).
+CI : `.github/workflows/ci.yml` lance le lint, les tests et le build sur chaque PR et sur chaque push vers `dev` et `main`. Le check `lint, test, build` est exigé avant toute fusion dans `main` (D-32).
 
 ## Architecture en couches
 
@@ -57,7 +57,7 @@ Sens des dépendances : présentation → service → données. Rien ne remonte.
 - Authentification (D-23) : `src/proxy.ts` demande `getAuthService().access(jeton)` avant chaque page et renvoie vers `/connexion` ou `/mot-de-passe` ; chaque Server Action qui touche aux données commence par `await requireAccess()` (`src/app/auth-actions.ts`). `src/instrumentation.ts` arrête le serveur au démarrage si la configuration d'authentification est fausse. Variables `AUTH_*` dans `.env.example` ; en local, mets `AUTH_PASSWORD` (ou `AUTH_MODE=off`) dans `.env.local`.
 - Schéma : migrations versionnées dans `src/data/database.ts` (`MIGRATIONS`, D-24) ; ajoute une entrée, ne modifie jamais une entrée livrée. Une table qui contient des données d'un prospect a une colonne `prospect_id` et s'ajoute à l'effacement (`PROSPECT_CHILD_TABLES`).
 - `service/`, `data/` et `config/` commencent par `import "server-only"` : le build échoue si un Client Component les importe.
-- `eslint.config.mjs` (`layerRule`) interdit les imports qui violent ce sens, `@/data` dans le service hors `index.ts`, toute dépendance dans `src/domain/`, React et Next.js dans le service, un client de base hors de `src/data/`, et `process.env` hors de `src/config/`. Ces contrôles passent donc par `pnpm lint` ; seuls ceux des couleurs en dur et des contrôles bruts de `presentation.md` restent des `grep`.
+- `eslint.config.mjs` (`layerRule`) interdit les imports qui violent ce sens, `@/data` dans le service hors `index.ts`, toute dépendance dans `src/domain/`, React et Next.js dans le service, un client de base hors de `src/data/`, et `process.env` hors de `src/config/`. Dans la présentation, hors `components/ui`, il refuse aussi les couleurs en dur et les contrôles bruts (`no-restricted-syntax`). Tous ces contrôles passent par `pnpm lint` ; il n'y a plus de `grep` (D-32).
 
 Tests : Vitest, fichiers `*.test.ts(x)` à côté du code dans `src/`, nommés par thème, et tests d'intégration (service + vraie base SQLite temporaire) dans `test/integration/`. Un test qui prouve un critère est précédé de `// Lot N · critère M : …` (D-15). Environnement `node` par défaut ; un test de composant commence par `// @vitest-environment jsdom`. `vitest.config.mts` remplace `server-only` par un module vide (`test/server-only.ts`). Vitest ne sait pas tester les Server Components `async` : ceux-là relèveront de tests E2E.
 
