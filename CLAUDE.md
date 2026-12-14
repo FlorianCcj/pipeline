@@ -17,7 +17,7 @@ Les décisions techniques et de process (D-14 et suivantes) sont dans `DECISIONS
 Résumé de `INTENT.md` :
 - Suivi de prospects mono-utilisateur, données personnelles (nom, prénom, date de naissance, mails, téléphones), workflow de cycle de vie, conformité RGPD.
 - Chaque date de contact crée un événement interne ; un contact ne peut pas être clôturé sans date de prochain contact.
-- Événements publiés en sens unique vers Google Calendar et Outlook (création, modification, suppression propagées) ; l'événement externe ne contient qu'un lien vers la fiche prospect.
+- Événements publiés en sens unique dans un flux iCal auquel Google Calendar et Outlook s'abonnent, sans OAuth (création, modification, suppression reprises à la relecture du flux) ; l'événement externe ne contient qu'un lien vers la fiche prospect.
 - Un seul compte protégé par mot de passe, changement imposé tous les 3 mois (accès bloqué tant qu'il n'est pas fait). Pas de gestion de droits.
 - Architecture 3 tiers : le front n'accède jamais directement à la base. Base compatible SQLite en local et en test, managée (ex. Turso) en prod ; changer de base ne doit toucher que la couche d'accès aux données du back et sa config.
 - Règles métier couvertes par des tests unitaires ; critères d'acceptation couverts par des tests automatisés.
