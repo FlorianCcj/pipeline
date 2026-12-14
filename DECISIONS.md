@@ -9,6 +9,7 @@ Les décisions produit liées aux lots sont dans `lots.md` (D-01 à D-13). Celle
 | 1.0     | 2026-12-13 | Décisions prises en préparant le lot 1 (D-14 à D-19). |
 | 1.1     | 2026-12-14 | D-20 : lecture des variables d'environnement par `src/config/`. |
 | 1.2     | 2026-12-14 | D-21 : CI GitHub Actions, check exigé sur `main`. |
+| 1.3     | 2026-12-14 | D-22 : le service et la couche données vérifient toujours leurs entrées. |
 
 ## Décisions
 
@@ -22,3 +23,4 @@ Les décisions produit liées aux lots sont dans `lots.md` (D-01 à D-13). Celle
 | D-19 | Le schéma est créé au premier accès à la base (`CREATE TABLE IF NOT EXISTS`). Un outil de migration viendra quand un lot devra modifier une table existante. | Validée |
 | D-20 | `src/config/` est le seul code qui lit `process.env` : `env.get` (valeur nettoyée, vide = absente) et `env.require` (erreur qui nomme la variable). Chaque couche garde sa fonction qui ne prend que ses variables et pose ses valeurs par défaut (`readDatabaseConfig` dans `src/data/`). La présentation n'importe pas `@/config` (règle ESLint). | Validée |
 | D-21 | Une CI GitHub Actions (`.github/workflows/ci.yml`) lance lint, `grep` de présentation, tests et build sur chaque PR et chaque push vers `dev` et `main`. Le check `lint, test, build` est exigé par la protection de `main`. Les actions sont référencées par version majeure (`@v4`), pas par SHA. | Validée |
+| D-22 | Aucune confiance dans les données venues de la présentation. Le service vérifie à l'exécution le type, la présence et le format de chaque entrée avant les règles métier, et renvoie une erreur explicite. La couche données vérifie la forme des données avant d'écrire (contrôle d'intégrité), n'écrit que les champs connus, et lève une erreur sinon. La validation côté formulaire n'est qu'un confort. | Validée |
