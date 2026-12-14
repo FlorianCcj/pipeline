@@ -13,10 +13,6 @@ paths:
 
 ## Comment vérifier
 
-- Le client de base n'est importé que dans `src/data/` ; cette commande ne doit rien afficher :
-  `grep -rnE "from \"(@libsql/|better-sqlite3|drizzle-orm|@prisma/|kysely)" src --exclude-dir=data`
-- `pnpm lint` passe : `layerRule` refuse tout import du service ou de la présentation depuis les données.
+- `pnpm lint` passe (et la CI le vérifie sur chaque PR) : ESLint refuse un client de base importé hors de `src/data/`, tout import du service ou de la présentation depuis les données, et toute lecture de `process.env` hors de `src/config/`.
 - Chaque dépôt a un test (`pnpm test`).
 - Aucun secret ni URL de base en dur dans `src/data/` ; les valeurs sont dans `.env.example`.
-- Seul `src/config/` lit `process.env` ; cette commande ne doit rien afficher :
-  `grep -rn "process.env" src --exclude-dir=config`

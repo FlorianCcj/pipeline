@@ -15,7 +15,7 @@ La présentation regroupe `src/app/` (routes) et `src/presentation/` (composants
 
 ## Comment vérifier
 
-- `pnpm lint` passe : la règle `layerRule` refuse tout import de `@/data` depuis `src/app/` et `src/presentation/`.
+- `pnpm lint` passe (et la CI le vérifie sur chaque PR) : ESLint refuse dans `src/app/` et `src/presentation/` tout import de `@/data`, de `@/config` ou d'un client de base, et toute lecture de `process.env`.
 - Aucune couleur en dur hors du design system ; cette commande ne doit rien afficher :
   `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(|\b(bg|text|border|ring|fill|stroke)-(white|black|(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3})\b" src/app src/presentation "--include=*.tsx" --exclude-dir=ui`
 - Aucun contrôle brut hors du design system ; cette commande ne doit rien afficher :

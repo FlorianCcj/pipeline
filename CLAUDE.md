@@ -52,7 +52,7 @@ Sens des dépendances : présentation → service → données. Rien ne remonte.
 - Écritures : Server Actions (`"use server"`) dans `src/app/…/actions.ts`, qui appellent le service. Lectures à chaque requête dans un `<Suspense>` après `connection()`, sans `"use cache"` (D-16).
 - `src/config/` : seul accès à `process.env` (`env.get`, `env.require`). Chaque couche y prend seulement ses variables (`readDatabaseConfig` pour la base) ; la présentation ne l'importe pas (D-20).
 - `service/`, `data/` et `config/` commencent par `import "server-only"` : le build échoue si un Client Component les importe.
-- `eslint.config.mjs` (`layerRule`) interdit les imports qui violent ce sens.
+- `eslint.config.mjs` (`layerRule`) interdit les imports qui violent ce sens, React et Next.js dans le service, un client de base hors de `src/data/`, et `process.env` hors de `src/config/`. Ces contrôles passent donc par `pnpm lint` ; seuls ceux des couleurs en dur et des contrôles bruts de `presentation.md` restent des `grep`.
 
 Tests : Vitest, fichiers `*.test.ts(x)` à côté du code dans `src/`, nommés par thème, et tests d'intégration (service + vraie base SQLite temporaire) dans `test/integration/`. Un test qui prouve un critère est précédé de `// Lot N · critère M : …` (D-15). Environnement `node` par défaut ; un test de composant commence par `// @vitest-environment jsdom`. `vitest.config.mts` remplace `server-only` par un module vide (`test/server-only.ts`). Vitest ne sait pas tester les Server Components `async` : ceux-là relèveront de tests E2E.
 
