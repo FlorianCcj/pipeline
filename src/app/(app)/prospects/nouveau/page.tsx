@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonVariants } from "@/presentation/components/ui/button";
 import { ProspectForm } from "@/presentation/prospects/prospect-form";
-import { addProspect } from "../actions";
+import { addProspect } from "@/app/(app)/prospects/actions";
 
 export const metadata: Metadata = {
   title: "Nouveau prospect · Pipeline",

@@ -1,0 +1,40 @@
+# Lint, tests and build on every pull request and on pushes to dev and main (#12).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: lint, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # pnpm version comes from the packageManager field of package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint (ESLint, layer and presentation rules)
+        run: pnpm lint
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Build (includes type checking)
+        run: pnpm build

@@ -24,7 +24,7 @@ Une base légère sera utilisée, de manière à avoir un comportement compatibl
 
 Les règles métier ont des tests unitaires. Les critères d'acceptation ont des tests automatisés, unitaires ou d'intégration.
 
-L'application crée un événement pour chaque date de contact. Ces événements doivent être publiés, en sens unique, vers Google Calendar et Outlook. Une modification ou une suppression dans l'application est propagée. L'événement externe ne contient qu'un lien vers la fiche prospect. Les notifications sont celles du calendrier externe.
+L'application crée un événement pour chaque date de contact. Ces événements sont publiés, en sens unique, dans un flux iCal auquel Google Calendar et Outlook s'abonnent : aucune connexion OAuth ni aucun compte Google ou Microsoft n'est géré par l'application. Une modification ou une suppression dans l'application est reprise dans le flux, et les calendriers la montrent quand ils le relisent, à leur rythme (jusqu'à plusieurs heures). L'adresse du flux est secrète. L'événement externe ne contient qu'un lien vers la fiche prospect. Les notifications sont celles du calendrier externe.
 
 ## Contraintes
 
@@ -35,6 +35,7 @@ Un seul compte, protégé par mot de passe. Tous les 3 mois, l'application impos
 ## Hors périmètre
 
 Pas de gestion de droits.
+Pas d'OAuth : l'application n'écrit jamais directement dans un calendrier externe.
 
 ## Critères d'acceptation
 

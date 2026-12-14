@@ -11,6 +11,12 @@ Source : `INTENT.md`. Un lot est une chose que l'utilisateur fait de bout en bou
 | 1.2     | 2026-12-13 | D-11 remplacée par D-12 : sans `AUTH_PASSWORD`, l'app ne démarre pas en mode `rotation` ou `fixed`. |
 | 1.3     | 2026-12-13 | Fichier déplacé à la racine (`lots.md`) ; titres « Lot N · … », critères en cases à cocher. |
 | 1.4     | 2026-12-13 | D-13 : prénom facultatif. Décisions techniques dans `DECISIONS.md` (à partir de D-14). |
+| 1.5     | 2026-12-14 | Lot 2 livré : critères cochés. |
+| 1.6     | 2026-12-14 | Lot 3 livré : critères cochés. L'effacement couvre toute table qui pointe vers le prospect ; les lots 4 et 6 y ajoutent échanges et événements. |
+| 1.7     | 2026-12-14 | Lot 4 livré : critères cochés. L'effacement d'un prospect couvre ses échanges et son événement. |
+| 1.8     | 2026-12-14 | Lot 5 livré : critères cochés. Passages d'étape précisés dans `DECISIONS.md` (D-27). |
+| 1.9     | 2026-12-14 | Lot 6 livré : critères cochés, prouvés avec de faux calendriers ; essai réel à faire avec les clients OAuth Google et Microsoft. Publication précisée dans `DECISIONS.md` (D-28). |
+| 1.10    | 2026-12-14 | Lot 6 revu : publication par un flux iCal auquel Google Agenda et Outlook s'abonnent, au lieu d'OAuth (D-29 remplace D-28). Parcours et critères réécrits, critère 6 ajouté (adresse du flux secrète) ; critères cochés. |
 
 ## Décisions
 
@@ -53,11 +59,11 @@ Critères d'acceptation :
 
 Critères d'acceptation :
 
-- [ ] Étant donné `AUTH_MODE=rotation` et que je ne suis pas connecté, quand j'ouvre n'importe quelle page, alors je suis renvoyé vers la connexion, et un mauvais mot de passe y est refusé sans qu'aucune donnée ne s'affiche.
-- [ ] Étant donné `AUTH_MODE=rotation` et une première connexion ou un mot de passe plus vieux que `AUTH_PASSWORD_MAX_AGE_DAYS`, quand je me connecte, alors seul l'écran de changement est accessible, et un nouveau mot de passe identique à l'ancien y est refusé.
-- [ ] Étant donné `AUTH_MODE=fixed`, quand je me connecte avec `AUTH_PASSWORD`, alors j'accède à l'app et aucun changement n'est jamais demandé.
-- [ ] Étant donné `AUTH_MODE=off`, quand j'ouvre n'importe quelle page, alors elle s'affiche sans écran de connexion.
-- [ ] Étant donné `AUTH_MODE` à `rotation` ou `fixed` sans `AUTH_PASSWORD`, quand l'app démarre, alors elle refuse de démarrer avec un message qui nomme `AUTH_PASSWORD`.
+- [x] Étant donné `AUTH_MODE=rotation` et que je ne suis pas connecté, quand j'ouvre n'importe quelle page, alors je suis renvoyé vers la connexion, et un mauvais mot de passe y est refusé sans qu'aucune donnée ne s'affiche.
+- [x] Étant donné `AUTH_MODE=rotation` et une première connexion ou un mot de passe plus vieux que `AUTH_PASSWORD_MAX_AGE_DAYS`, quand je me connecte, alors seul l'écran de changement est accessible, et un nouveau mot de passe identique à l'ancien y est refusé.
+- [x] Étant donné `AUTH_MODE=fixed`, quand je me connecte avec `AUTH_PASSWORD`, alors j'accède à l'app et aucun changement n'est jamais demandé.
+- [x] Étant donné `AUTH_MODE=off`, quand j'ouvre n'importe quelle page, alors elle s'affiche sans écran de connexion.
+- [x] Étant donné `AUTH_MODE` à `rotation` ou `fixed` sans `AUTH_PASSWORD`, quand l'app démarre, alors elle refuse de démarrer avec un message qui nomme `AUTH_PASSWORD`.
 
 ## Lot 3 · Compléter, modifier et effacer la fiche d'un prospect
 
@@ -65,10 +71,10 @@ Depuis la liste, j'ouvre la fiche d'un prospect. J'y ajoute sa date de naissance
 
 Critères d'acceptation :
 
-- [ ] Étant donné une fiche, quand j'ajoute deux adresses mail, alors la fiche affiche les deux.
-- [ ] Étant donné une fiche, quand je saisis un mail mal formé ou une date de naissance dans le futur, alors la valeur est refusée avec un message.
-- [ ] Étant donné une fiche modifiée, quand je la rouvre après un redémarrage, alors les modifications sont là.
-- [ ] Étant donné une fiche, quand j'efface le prospect, alors ses données, ses échanges et ses événements (y compris externes, une fois le lot 6 livré) sont supprimés.
+- [x] Étant donné une fiche, quand j'ajoute deux adresses mail, alors la fiche affiche les deux.
+- [x] Étant donné une fiche, quand je saisis un mail mal formé ou une date de naissance dans le futur, alors la valeur est refusée avec un message.
+- [x] Étant donné une fiche modifiée, quand je la rouvre après un redémarrage, alors les modifications sont là.
+- [x] Étant donné une fiche, quand j'efface le prospect, alors ses données, ses échanges et ses événements (y compris externes, une fois le lot 6 livré) sont supprimés.
 
 ## Lot 4 · Enregistrer un contact et planifier le suivant
 
@@ -76,10 +82,10 @@ Sur la fiche, j'enregistre un échange : date, note et date du prochain contact.
 
 Critères d'acceptation :
 
-- [ ] Étant donné un échange en cours de saisie, quand je le clôture sans date de prochain contact, alors la clôture est refusée.
-- [ ] Étant donné un échange clôturé avec une date de prochain contact, quand j'ouvre « À contacter », alors le prospect y figure à cette date.
-- [ ] Étant donné un prochain contact daté d'aujourd'hui ou d'avant, quand j'ouvre « À contacter », alors il apparaît en tête, marqué comme dû (rouge de marge).
-- [ ] Étant donné un événement planifié, quand je change sa date, alors « À contacter » affiche la nouvelle date et l'ancienne disparaît.
+- [x] Étant donné un échange en cours de saisie, quand je le clôture sans date de prochain contact, alors la clôture est refusée.
+- [x] Étant donné un échange clôturé avec une date de prochain contact, quand j'ouvre « À contacter », alors le prospect y figure à cette date.
+- [x] Étant donné un prochain contact daté d'aujourd'hui ou d'avant, quand j'ouvre « À contacter », alors il apparaît en tête, marqué comme dû (rouge de marge).
+- [x] Étant donné un événement planifié, quand je change sa date, alors « À contacter » affiche la nouvelle date et l'ancienne disparaît.
 
 ## Lot 5 · Faire avancer un prospect dans son cycle de vie
 
@@ -87,22 +93,23 @@ Sur la fiche, je fais passer le prospect d'une étape à la suivante (D-02). Je 
 
 Critères d'acceptation :
 
-- [ ] Étant donné un prospect à l'étape « Nouveau », quand je le passe à « Contacté », alors la fiche et la liste affichent la nouvelle étape.
-- [ ] Étant donné une liste avec plusieurs étapes, quand je filtre sur une étape, alors seuls ses prospects s'affichent.
-- [ ] Étant donné un prospect avec un prochain contact, quand je le passe à « Perdu », alors son événement est supprimé et il sort de « À contacter ».
-- [ ] Étant donné un prospect actif (ni gagné ni perdu), quand je tente de supprimer son prochain contact, alors c'est refusé.
+- [x] Étant donné un prospect à l'étape « Nouveau », quand je le passe à « Contacté », alors la fiche et la liste affichent la nouvelle étape.
+- [x] Étant donné une liste avec plusieurs étapes, quand je filtre sur une étape, alors seuls ses prospects s'affichent.
+- [x] Étant donné un prospect avec un prochain contact, quand je le passe à « Perdu », alors son événement est supprimé et il sort de « À contacter ».
+- [x] Étant donné un prospect actif (ni gagné ni perdu), quand je tente de supprimer son prochain contact, alors c'est refusé.
 
 ## Lot 6 · Publier les rendez-vous vers Google Calendar et Outlook
 
-Je connecte une fois mon compte Google et mon compte Outlook. Ensuite, chaque création, modification ou suppression d'événement est recopiée dans ces calendriers. L'événement externe ne contient qu'un lien vers la fiche (D-09).
+Je m'abonne une fois, depuis Google Agenda et depuis Outlook, au flux iCal de l'app, dont l'adresse secrète est affichée sur la page Calendriers. Ensuite, chaque création, modification ou suppression d'événement apparaît dans ces calendriers quand ils relisent le flux : le délai est fixé par Google et Microsoft, pas par l'app (D-29). L'événement externe ne contient qu'un lien vers la fiche (D-09).
 
 Critères d'acceptation :
 
-- [ ] Étant donné un calendrier connecté, quand je planifie un prochain contact, alors un événement apparaît à cette date dans le calendrier externe.
-- [ ] Étant donné un événement publié, quand je change sa date dans l'app, alors l'événement externe est déplacé.
-- [ ] Étant donné un événement publié, quand il est supprimé dans l'app, alors il disparaît du calendrier externe.
-- [ ] Étant donné un événement publié, quand je l'ouvre dans le calendrier externe, alors il ne contient ni nom ni coordonnée, seulement un titre générique et le lien vers la fiche.
-- [ ] Étant donné un événement modifié dans le calendrier externe, quand je rouvre l'app, alors l'app n'a pas changé (sens unique).
+- [x] Étant donné un abonnement au flux, quand je planifie un prochain contact, alors le flux contient un événement à cette date.
+- [x] Étant donné un événement publié, quand je change sa date dans l'app, alors le flux garde l'événement, sous le même identifiant, à la nouvelle date.
+- [x] Étant donné un événement publié, quand il est supprimé dans l'app (prospect gagné, perdu ou effacé), alors il disparaît du flux.
+- [x] Étant donné un événement publié, quand je l'ouvre dans le calendrier externe, alors il ne contient ni nom ni coordonnée, seulement un titre générique et le lien vers la fiche.
+- [x] Étant donné un événement modifié dans le calendrier externe, quand je rouvre l'app, alors l'app n'a pas changé (sens unique).
+- [x] Étant donné une adresse de flux au jeton faux, ou aucun jeton configuré, quand on l'ouvre, alors la réponse est une 404 sans aucune donnée.
 
 ## Hors périmètre
 

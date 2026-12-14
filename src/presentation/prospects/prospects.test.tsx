@@ -18,14 +18,20 @@ describe("liste des prospects", () => {
     render(
       <ProspectList
         prospects={[
-          { id: "1", lastName: "Martin", firstName: "Claire" },
-          { id: "2", lastName: "Bernard", firstName: null },
+          { id: "1", lastName: "Martin", firstName: "Claire", stage: "nouveau" },
+          { id: "2", lastName: "Bernard", firstName: null, stage: "nouveau" },
         ]}
       />,
     );
 
-    const items = screen.getAllByRole("listitem").map((item) => item.textContent);
-    expect(items).toEqual(["Martin Claire", "Bernard"]);
+    const names = screen.getAllByRole("link").map((link) => link.textContent);
+    expect(names).toEqual(["Martin Claire", "Bernard"]);
+  });
+
+  it("ouvre la fiche de chaque prospect", () => {
+    render(<ProspectList prospects={[{ id: "abc", lastName: "Martin", firstName: "Claire", stage: "nouveau" }]} />);
+
+    expect(screen.getByRole("link", { name: "Martin Claire" }).getAttribute("href")).toBe("/prospects/abc");
   });
 });
 
@@ -54,5 +60,20 @@ describe("formulaire d'ajout d'un prospect", () => {
     expect(screen.getByLabelText("Nom").getAttribute("aria-invalid")).toBe("true");
     expect((screen.getByLabelText("Prénom (facultatif)") as HTMLInputElement).value).toBe("Claire");
     expect(action).toHaveBeenCalledOnce();
+  });
+
+  it("affiche le message d'erreur renvoyé pour le prénom", async () => {
+    const action = vi.fn(
+      async (): Promise<ProspectFormState> => ({
+        errors: { firstName: "Le prénom est invalide." },
+        values: { lastName: "Martin", firstName: "" },
+      }),
+    );
+    render(<ProspectForm action={action} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    expect(await screen.findByText("Le prénom est invalide.")).toBeTruthy();
+    expect(screen.getByLabelText("Prénom (facultatif)").getAttribute("aria-invalid")).toBe("true");
   });
 });

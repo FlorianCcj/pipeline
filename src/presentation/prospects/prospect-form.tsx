@@ -6,7 +6,7 @@ import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 
 export interface ProspectFormState {
-  errors: { lastName?: string };
+  errors: { lastName?: string; firstName?: string };
   /** Values sent back on error, so the form keeps what was typed. */
   values: { lastName: string; firstName: string };
 }
@@ -24,6 +24,7 @@ type ProspectFormAction = (
 export function ProspectForm({ action }: { action: ProspectFormAction }) {
   const [state, formAction, pending] = useActionState(action, EMPTY_PROSPECT_FORM);
   const lastNameError = state.errors.lastName;
+  const firstNameError = state.errors.firstName;
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
@@ -51,8 +52,15 @@ export function ProspectForm({ action }: { action: ProspectFormAction }) {
           id="firstName"
           name="firstName"
           autoComplete="given-name"
+          aria-invalid={firstNameError ? true : undefined}
+          aria-describedby={firstNameError ? "firstName-error" : undefined}
           defaultValue={state.values.firstName}
         />
+        {firstNameError ? (
+          <p id="firstName-error" className="text-sm text-destructive">
+            {firstNameError}
+          </p>
+        ) : null}
       </div>
 
       <div>
