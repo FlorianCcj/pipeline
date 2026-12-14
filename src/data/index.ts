@@ -1,0 +1,20 @@
+import "server-only";
+import { lazyDatabase, migrate, openDatabase, readDatabaseConfig } from "./database";
+import { createSqlProspectRepository } from "./prospect-repository";
+
+// Composition root: the only place that picks the implementations, from the configuration.
+// The database is opened on first use, so importing this module never touches it (e.g. at build time).
+const getDatabase = lazyDatabase(async () => {
+  const client = openDatabase(readDatabaseConfig());
+  try {
+    await migrate(client);
+    return client;
+  } catch (error) {
+    client.close();
+    throw error;
+  }
+});
+
+export const prospectRepository = createSqlProspectRepository(getDatabase);
+
+export type { NewProspect, Prospect, ProspectRepository } from "./prospect-repository";
