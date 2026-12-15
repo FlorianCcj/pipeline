@@ -44,6 +44,21 @@ describe("migrations", () => {
     });
   });
 
+  // Issue #22 : une base qui a appliqué la migration 5 retirée du lot 6 (OAuth, D-29) reçoit quand même les suivantes.
+  it("crée la table des tentatives de connexion, même sur une base déjà en version 5", async () => {
+    const client = temporaryClient();
+    await migrate(client);
+    await client.execute("DROP TABLE IF EXISTS auth_login_attempts");
+    await client.execute("DELETE FROM schema_migrations WHERE version > 5");
+
+    await migrate(client);
+
+    const { rows } = await client.execute(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'auth_login_attempts'",
+    );
+    expect(rows).toHaveLength(1);
+  });
+
   it("n'applique chaque migration qu'une fois", async () => {
     const client = temporaryClient();
 

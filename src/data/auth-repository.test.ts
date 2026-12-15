@@ -8,6 +8,8 @@ import {
   InvalidAuthDataError,
 } from "./auth-repository";
 import { type AuthRepository, type StoredPassword, type StoredSession } from "@/domain";
+
+const minute = (n: number) => new Date(Date.UTC(2026, 11, 15, 9, n));
 import { migrate, openDatabase } from "./database";
 
 const cleanups: Array<() => void> = [];
@@ -106,6 +108,41 @@ describe.each(implementations)("dépôt d'authentification (%s)", (_name, create
 
       await expect(repository.removeExpiredSessions(now as unknown as Date)).rejects.toThrow(InvalidAuthDataError);
       expect(await repository.findSession("abc")).not.toBeNull();
+    },
+  );
+
+  // Issue #22 : les tentatives de connexion récentes, pour limiter leur nombre.
+  it("enregistre les tentatives de connexion et rend, dans l'ordre, celles faites depuis une date", async () => {
+    const repository = await create();
+    await repository.addLoginAttempt(minute(10));
+    await repository.addLoginAttempt(minute(2));
+    await repository.addLoginAttempt(minute(5));
+
+    expect(await repository.loginAttemptsSince(minute(5))).toEqual([minute(5), minute(10)]);
+    expect(await repository.loginAttemptsSince(minute(11))).toEqual([]);
+  });
+
+  it("supprime les tentatives antérieures à une date, ou toutes", async () => {
+    const repository = await create();
+    for (const n of [1, 5, 9]) await repository.addLoginAttempt(minute(n));
+
+    await repository.removeLoginAttemptsBefore(minute(5));
+    expect(await repository.loginAttemptsSince(minute(0))).toEqual([minute(5), minute(9)]);
+
+    await repository.clearLoginAttempts();
+    expect(await repository.loginAttemptsSince(minute(0))).toEqual([]);
+  });
+
+  it.each([null, "2026-12-15", new Date("invalide")])(
+    "refuse une date de tentative mal formée (%j), sans rien écrire ni supprimer",
+    async (date) => {
+      const repository = await create();
+      await repository.addLoginAttempt(minute(1));
+
+      await expect(repository.addLoginAttempt(date as unknown as Date)).rejects.toThrow(InvalidAuthDataError);
+      await expect(repository.removeLoginAttemptsBefore(date as unknown as Date)).rejects.toThrow(InvalidAuthDataError);
+      await expect(repository.loginAttemptsSince(date as unknown as Date)).rejects.toThrow(InvalidAuthDataError);
+      expect(await repository.loginAttemptsSince(minute(0))).toEqual([minute(1)]);
     },
   );
 

@@ -13,6 +13,14 @@ describe("configuration de l'authentification", () => {
     });
   });
 
+  // Issue #22 : 5 tentatives de connexion par fenêtre de 15 minutes, par défaut.
+  it("limite les tentatives de connexion par défaut, et lit leurs réglages", () => {
+    expect(read({ AUTH_PASSWORD: "un secret assez long" })).toMatchObject({ loginMaxAttempts: 5, loginWindowMinutes: 15 });
+    expect(
+      read({ AUTH_PASSWORD: "un secret assez long", AUTH_LOGIN_MAX_ATTEMPTS: "3", AUTH_LOGIN_WINDOW_MINUTES: "60" }),
+    ).toMatchObject({ loginMaxAttempts: 3, loginWindowMinutes: 60 });
+  });
+
   it("lit le mode, la durée de validité, la longueur minimale et la durée de session", () => {
     const config = read({
       AUTH_MODE: "fixed",
@@ -65,7 +73,13 @@ describe("configuration de l'authentification", () => {
     expect(() => read({ AUTH_MODE: "open", AUTH_PASSWORD: "un secret assez long" })).toThrow(/AUTH_MODE/);
   });
 
-  it.each(["AUTH_PASSWORD_MAX_AGE_DAYS", "AUTH_PASSWORD_MIN_LENGTH", "AUTH_SESSION_MAX_AGE_HOURS"])(
+  it.each([
+    "AUTH_PASSWORD_MAX_AGE_DAYS",
+    "AUTH_PASSWORD_MIN_LENGTH",
+    "AUTH_SESSION_MAX_AGE_HOURS",
+    "AUTH_LOGIN_MAX_ATTEMPTS",
+    "AUTH_LOGIN_WINDOW_MINUTES",
+  ])(
     "refuse une valeur de %s qui n'est pas un entier positif",
     (name) => {
       expect(() => read({ AUTH_PASSWORD: "un secret assez long", [name]: "-3" })).toThrow(new RegExp(name));

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSqlAuthRepository } from "@/data/auth-repository";
 import { migrate, openDatabase } from "@/data/database";
 import type { AuthConfig } from "@/service/auth-config";
-import { createAuthService, PASSWORD_INCORRECT } from "@/service/auth-service";
+import { createAuthService, PASSWORD_INCORRECT, tooManyAttempts } from "@/service/auth-service";
 
 let dir: string;
 const clients: Client[] = [];
@@ -29,6 +29,8 @@ const config: AuthConfig = {
   passwordMaxAgeDays: 90,
   passwordMinLength: 12,
   sessionMaxAgeHours: 12,
+  loginMaxAttempts: 5,
+  loginWindowMinutes: 15,
   secureCookies: false,
 };
 
@@ -83,6 +85,20 @@ describe("authentification", () => {
 
     expect(await second.access(stolen.session.token)).toBe("login");
     expect(await second.access(mine.session.token)).toBe("granted");
+  });
+
+  // Issue #22 : la limite des tentatives survit à un redémarrage (elle est en base).
+  it("refuse la connexion après trop de tentatives, même après redémarrage", async () => {
+    const first = await startApp({ mode: "fixed" });
+    for (let i = 0; i < 5; i++) await first.login("mauvais");
+
+    const second = await startApp({ mode: "fixed" });
+
+    expect(await second.login("mot-de-passe-initial")).toEqual({
+      ok: false,
+      errors: { password: expect.stringMatching(/^Trop de tentatives/) },
+    });
+    expect(tooManyAttempts(15)).toMatch(/15 minutes/);
   });
 
   // Lot 2 · critère 3 : en mode fixed, l'accès est donné sans changement.

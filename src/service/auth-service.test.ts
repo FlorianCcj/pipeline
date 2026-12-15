@@ -8,6 +8,7 @@ import {
   PASSWORD_REQUIRED,
   PASSWORD_UNCHANGED,
   passwordTooShort,
+  tooManyAttempts,
 } from "./auth-service";
 import { hashPassword, hashToken } from "./password";
 
@@ -21,6 +22,8 @@ function setup(overrides: Partial<AuthConfig> = {}) {
     passwordMaxAgeDays: 90,
     passwordMinLength: 12,
     sessionMaxAgeHours: 12,
+    loginMaxAttempts: 5,
+    loginWindowMinutes: 15,
     secureCookies: false,
     ...overrides,
   };
@@ -106,6 +109,80 @@ describe("connexion", () => {
     await context.service.logout(token);
 
     expect(await context.service.access(token)).toBe("login");
+  });
+});
+
+describe("limite des tentatives de connexion", () => {
+  const MINUTE = 60 * 1000;
+
+  async function failTimes(context: ReturnType<typeof setup>, times: number) {
+    for (let i = 0; i < times; i++) {
+      expect(await context.service.login("mauvais")).toEqual({ ok: false, errors: { password: PASSWORD_INCORRECT } });
+    }
+  }
+
+  // Issue #22 : au-delà de AUTH_LOGIN_MAX_ATTEMPTS tentatives dans la fenêtre, la connexion est refusée, même avec le bon mot de passe.
+  it("refuse toute connexion après trop de tentatives, sans vérifier le mot de passe ni ouvrir de session", async () => {
+    const context = setup();
+    await failTimes(context, 5);
+    const getPassword = vi.spyOn(context.repository, "getPassword");
+    const addSession = vi.spyOn(context.repository, "addSession");
+
+    const result = await context.service.login("mot-de-passe-initial");
+
+    expect(result).toEqual({ ok: false, errors: { password: tooManyAttempts(15) } });
+    expect(getPassword).not.toHaveBeenCalled();
+    expect(addSession).not.toHaveBeenCalled();
+  });
+
+  it("annonce le délai avant la prochaine tentative possible", async () => {
+    const context = setup();
+    await failTimes(context, 5);
+    context.advance(11 * MINUTE);
+
+    expect(await context.service.login("mot-de-passe-initial")).toEqual({
+      ok: false,
+      errors: { password: tooManyAttempts(4) },
+    });
+    expect(tooManyAttempts(1)).toMatch(/1 minute\.$/);
+    expect(tooManyAttempts(4)).toMatch(/4 minutes\.$/);
+  });
+
+  it("accepte de nouveau le bon mot de passe une fois la fenêtre passée", async () => {
+    const context = setup();
+    await failTimes(context, 5);
+    context.advance(15 * MINUTE + 1);
+
+    expect((await context.service.login("mot-de-passe-initial")).ok).toBe(true);
+  });
+
+  it("remet le compte à zéro après une connexion réussie", async () => {
+    const context = setup();
+    await failTimes(context, 4);
+    await loggedIn(context);
+    await failTimes(context, 4);
+
+    expect((await context.service.login("mot-de-passe-initial")).ok).toBe(true);
+  });
+
+  it("ne compte pas une entrée vide ou invalide, qui ne vérifie aucun mot de passe", async () => {
+    const context = setup();
+    for (const input of ["", undefined, null, 42, ["a"]]) await context.service.login(input);
+    for (const input of ["", undefined]) await context.service.login(input);
+    const addLoginAttempt = vi.spyOn(context.repository, "addLoginAttempt");
+    await context.service.login("");
+
+    expect(addLoginAttempt).not.toHaveBeenCalled();
+    expect((await context.service.login("mot-de-passe-initial")).ok).toBe(true);
+  });
+
+  it("ne vérifie pas plus de AUTH_LOGIN_MAX_ATTEMPTS mots de passe, même en parallèle", async () => {
+    const context = setup({ loginMaxAttempts: 5 });
+    const getPassword = vi.spyOn(context.repository, "getPassword");
+
+    await Promise.all(Array.from({ length: 20 }, () => context.service.login("mauvais")));
+
+    expect(getPassword.mock.calls.length).toBeLessThanOrEqual(5);
   });
 });
 

@@ -10,6 +10,8 @@ export const CONFIRMATION_MISMATCH = "Les deux mots de passe ne sont pas identiq
 export const CHANGE_NOT_ALLOWED = "Le changement de mot de passe n'est pas disponible.";
 export const SESSION_EXPIRED = "Votre session a expiré : reconnectez-vous.";
 export const passwordTooShort = (length: number) => `Le mot de passe doit contenir au moins ${length} caractères.`;
+export const tooManyAttempts = (minutes: number) =>
+  `Trop de tentatives de connexion : réessayez dans ${minutes} minute${minutes > 1 ? "s" : ""}.`;
 
 /** What the holder of a session token may do. */
 export type Access = "granted" | "login" | "change-password";
@@ -26,6 +28,7 @@ export type ChangePasswordResult = { ok: true } | { ok: false; errors: ChangePas
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
 
 interface Dependencies {
   config: AuthConfig;
@@ -51,6 +54,23 @@ export function createAuthService({ config, repository, now = () => new Date() }
     return session !== null && session.expiresAt.getTime() > now().getTime();
   }
 
+  /**
+   * Counts this attempt, then says how long to wait when it is over the limit (D-36): null when the password may be
+   * checked. The attempt is recorded before the count, so parallel requests cannot check more passwords than allowed.
+   */
+  async function minutesToWait(): Promise<number | null> {
+    const at = now();
+    const window = config.loginWindowMinutes * MINUTE;
+    const windowStart = new Date(at.getTime() - window);
+    await repository.removeLoginAttemptsBefore(windowStart);
+    await repository.addLoginAttempt(at);
+    const attempts = await repository.loginAttemptsSince(windowStart);
+    if (attempts.length <= config.loginMaxAttempts) return null;
+    // A new attempt is allowed once all but loginMaxAttempts - 1 of these have left the window.
+    const freedAt = attempts[attempts.length - config.loginMaxAttempts].getTime() + window;
+    return Math.max(1, Math.ceil((freedAt - at.getTime()) / MINUTE));
+  }
+
   async function mustChangePassword(): Promise<boolean> {
     if (config.mode !== "rotation") return false;
     const stored = await repository.getPassword();
@@ -61,14 +81,19 @@ export function createAuthService({ config, repository, now = () => new Date() }
     mode: config.mode as AuthMode,
     secureCookies: config.secureCookies,
 
-    /** Opens a session when the password is right. The input is checked at run time (D-22). */
+    /** Opens a session when the password is right, within the attempts limit (D-36). The input is checked at run time (D-22). */
     async login(password: unknown): Promise<LoginResult> {
       if (typeof password !== "string" || password === "") {
         return { ok: false, errors: { password: PASSWORD_REQUIRED } };
       }
-      if (config.mode === "off" || !(await matchesCurrentPassword(password))) {
+      if (config.mode === "off") return { ok: false, errors: { password: PASSWORD_INCORRECT } };
+
+      const wait = await minutesToWait();
+      if (wait !== null) return { ok: false, errors: { password: tooManyAttempts(wait) } };
+      if (!(await matchesCurrentPassword(password))) {
         return { ok: false, errors: { password: PASSWORD_INCORRECT } };
       }
+      await repository.clearLoginAttempts();
       const token = newSessionToken();
       const expiresAt = new Date(now().getTime() + config.sessionMaxAgeHours * HOUR);
       await repository.removeExpiredSessions(now());

@@ -83,6 +83,14 @@ const MIGRATIONS: string[][] = [
   ],
   // 4. Lot 5: the stage of the prospect's life cycle (D-02).
   ["ALTER TABLE prospects ADD COLUMN stage TEXT NOT NULL DEFAULT 'nouveau'"],
+  // 5. Reserved: lot 6's OAuth migration, withdrawn for the iCal feed (D-29) after it reached dev. A database may
+  // have recorded it: this number is never reused.
+  [],
+  // 6. Issue #22: recent login attempts, to limit them (D-36).
+  [
+    "CREATE TABLE IF NOT EXISTS auth_login_attempts (attempted_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS auth_login_attempts_by_date ON auth_login_attempts (attempted_at)",
+  ],
 ];
 
 /** Applies the migrations the database has not seen yet. */

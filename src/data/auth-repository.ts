@@ -95,6 +95,33 @@ export function createSqlAuthRepository(getClient: () => Promise<Client>): AuthR
       // ISO 8601 dates in UTC sort as text.
       await client.execute({ sql: "DELETE FROM auth_sessions WHERE expires_at <= ?", args: [now.toISOString()] });
     },
+
+    async addLoginAttempt(input) {
+      const at = checkDate(input, "at");
+      const client = await getClient();
+      await client.execute({ sql: "INSERT INTO auth_login_attempts (attempted_at) VALUES (?)", args: [at.toISOString()] });
+    },
+
+    async loginAttemptsSince(input) {
+      const since = checkDate(input, "since");
+      const client = await getClient();
+      const { rows } = await client.execute({
+        sql: "SELECT attempted_at FROM auth_login_attempts WHERE attempted_at >= ? ORDER BY attempted_at",
+        args: [since.toISOString()],
+      });
+      return rows.map((row) => new Date(String(row.attempted_at)));
+    },
+
+    async removeLoginAttemptsBefore(input) {
+      const before = checkDate(input, "before");
+      const client = await getClient();
+      await client.execute({ sql: "DELETE FROM auth_login_attempts WHERE attempted_at < ?", args: [before.toISOString()] });
+    },
+
+    async clearLoginAttempts() {
+      const client = await getClient();
+      await client.execute("DELETE FROM auth_login_attempts");
+    },
   };
 }
 
@@ -102,6 +129,7 @@ export function createSqlAuthRepository(getClient: () => Promise<Client>): AuthR
 export function createInMemoryAuthRepository(): AuthRepository {
   let password: StoredPassword | null = null;
   const sessions = new Map<string, StoredSession>();
+  let attempts: Date[] = [];
 
   return {
     async getPassword() {
@@ -130,6 +158,23 @@ export function createInMemoryAuthRepository(): AuthRepository {
       for (const [key, session] of [...sessions]) {
         if (session.expiresAt.getTime() <= now.getTime()) sessions.delete(key);
       }
+    },
+    async addLoginAttempt(input) {
+      attempts.push(new Date(checkDate(input, "at")));
+    },
+    async loginAttemptsSince(input) {
+      const since = checkDate(input, "since").getTime();
+      return attempts
+        .filter((at) => at.getTime() >= since)
+        .sort((a, b) => a.getTime() - b.getTime())
+        .map((at) => new Date(at));
+    },
+    async removeLoginAttemptsBefore(input) {
+      const before = checkDate(input, "before").getTime();
+      attempts = attempts.filter((at) => at.getTime() >= before);
+    },
+    async clearLoginAttempts() {
+      attempts = [];
     },
   };
 }
