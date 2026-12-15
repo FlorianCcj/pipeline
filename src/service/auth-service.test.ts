@@ -9,7 +9,7 @@ import {
   PASSWORD_UNCHANGED,
   passwordTooShort,
 } from "./auth-service";
-import { hashPassword } from "./password";
+import { hashPassword, hashToken } from "./password";
 
 const DAY = 24 * 60 * 60 * 1000;
 const START = new Date("2026-12-14T09:00:00Z");
@@ -88,6 +88,17 @@ describe("connexion", () => {
     expect(await service.login("")).toEqual({ ok: false, errors: { password: PASSWORD_REQUIRED } });
   });
 
+  // Issue #24 : les sessions expirées sont supprimées de la base, pas seulement ignorées.
+  it("supprime les sessions expirées à la connexion suivante", async () => {
+    const context = setup({ mode: "fixed", sessionMaxAgeHours: 12 });
+    const expired = await loggedIn(context);
+    context.advance(13 * 60 * 60 * 1000);
+    const fresh = await loggedIn(context);
+
+    expect(await context.repository.findSession(hashToken(expired))).toBeNull();
+    expect(await context.repository.findSession(hashToken(fresh))).not.toBeNull();
+  });
+
   it("ferme la session à la déconnexion", async () => {
     const context = setup({ mode: "fixed" });
     const token = await loggedIn(context);
@@ -138,6 +149,32 @@ describe("mode rotation", () => {
       errors: { password: PASSWORD_INCORRECT },
     });
     expect((await context.service.login("un nouveau mot de passe")).ok).toBe(true);
+  });
+
+  // Issue #24 : changer le mot de passe ferme toutes les autres sessions ; celle qui a fait le changement reste ouverte.
+  it("ferme les autres sessions au changement de mot de passe", async () => {
+    const context = setup();
+    const current = await loggedIn(context);
+    const other = await loggedIn(context);
+
+    await context.service.changePassword(current, {
+      newPassword: "un nouveau mot de passe",
+      confirmation: "un nouveau mot de passe",
+    });
+
+    expect(await context.service.access(other)).toBe("login");
+    expect(await context.repository.findSession(hashToken(other))).toBeNull();
+    expect(await context.service.access(current)).toBe("granted");
+  });
+
+  it("garde les autres sessions quand le changement est refusé", async () => {
+    const context = setup();
+    const current = await loggedIn(context);
+    const other = await loggedIn(context);
+
+    await context.service.changePassword(current, { newPassword: "court", confirmation: "court" });
+
+    expect(await context.repository.findSession(hashToken(other))).not.toBeNull();
   });
 
   // Lot 2 · critère 2 : un mot de passe plus vieux que AUTH_PASSWORD_MAX_AGE_DAYS impose le changement.

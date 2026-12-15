@@ -68,6 +68,23 @@ describe("authentification", () => {
     expect((await second.login("un nouveau mot de passe")).ok).toBe(true);
   });
 
+  // Issue #24 : après un changement de mot de passe, une session ouverte ailleurs (volée) ne donne plus accès.
+  it("ferme les autres sessions au changement de mot de passe, même après redémarrage", async () => {
+    const first = await startApp();
+    const mine = await first.login("mot-de-passe-initial");
+    const stolen = await first.login("mot-de-passe-initial");
+    if (!mine.ok || !stolen.ok) throw new Error("login failed");
+
+    await first.changePassword(mine.session.token, {
+      newPassword: "un nouveau mot de passe",
+      confirmation: "un nouveau mot de passe",
+    });
+    const second = await startApp();
+
+    expect(await second.access(stolen.session.token)).toBe("login");
+    expect(await second.access(mine.session.token)).toBe("granted");
+  });
+
   // Lot 2 · critère 3 : en mode fixed, l'accès est donné sans changement.
   it("donne accès directement en mode fixed", async () => {
     const service = await startApp({ mode: "fixed" });

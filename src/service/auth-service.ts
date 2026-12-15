@@ -71,6 +71,7 @@ export function createAuthService({ config, repository, now = () => new Date() }
       }
       const token = newSessionToken();
       const expiresAt = new Date(now().getTime() + config.sessionMaxAgeHours * HOUR);
+      await repository.removeExpiredSessions(now());
       await repository.addSession({ tokenHash: hashToken(token), expiresAt });
       return { ok: true, session: { token, expiresAt } };
     },
@@ -82,7 +83,7 @@ export function createAuthService({ config, repository, now = () => new Date() }
       return (await mustChangePassword()) ? "change-password" : "granted";
     },
 
-    /** Rotation mode only: replaces the password, which must differ from the current one. */
+    /** Rotation mode only: replaces the password, which must differ from the current one, and closes the other sessions. */
     async changePassword(token: unknown, input: unknown): Promise<ChangePasswordResult> {
       if (config.mode !== "rotation") return { ok: false, errors: { form: CHANGE_NOT_ALLOWED } };
       if (!(await validSession(token))) return { ok: false, errors: { form: SESSION_EXPIRED } };
@@ -102,6 +103,8 @@ export function createAuthService({ config, repository, now = () => new Date() }
       }
 
       await repository.savePassword({ hash: await hashPassword(newPassword), changedAt: now() });
+      // A session opened elsewhere (a stolen one) must not outlive the old password (#24, D-35).
+      await repository.removeSessionsExcept(hashToken(token as string));
       return { ok: true };
     },
 

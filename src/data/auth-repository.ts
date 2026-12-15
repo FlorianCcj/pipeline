@@ -81,6 +81,20 @@ export function createSqlAuthRepository(getClient: () => Promise<Client>): AuthR
       const client = await getClient();
       await client.execute({ sql: "DELETE FROM auth_sessions WHERE token_hash = ?", args: [String(tokenHash)] });
     },
+
+    async removeSessionsExcept(input) {
+      // A malformed hash would match no row, and close every session: it is refused (D-22).
+      const tokenHash = checkText(input, "tokenHash");
+      const client = await getClient();
+      await client.execute({ sql: "DELETE FROM auth_sessions WHERE token_hash <> ?", args: [tokenHash] });
+    },
+
+    async removeExpiredSessions(input) {
+      const now = checkDate(input, "now");
+      const client = await getClient();
+      // ISO 8601 dates in UTC sort as text.
+      await client.execute({ sql: "DELETE FROM auth_sessions WHERE expires_at <= ?", args: [now.toISOString()] });
+    },
   };
 }
 
@@ -106,6 +120,16 @@ export function createInMemoryAuthRepository(): AuthRepository {
     },
     async removeSession(tokenHash) {
       sessions.delete(tokenHash);
+    },
+    async removeSessionsExcept(input) {
+      const tokenHash = checkText(input, "tokenHash");
+      for (const key of [...sessions.keys()]) if (key !== tokenHash) sessions.delete(key);
+    },
+    async removeExpiredSessions(input) {
+      const now = checkDate(input, "now");
+      for (const [key, session] of [...sessions]) {
+        if (session.expiresAt.getTime() <= now.getTime()) sessions.delete(key);
+      }
     },
   };
 }

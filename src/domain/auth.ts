@@ -19,4 +19,8 @@ export interface AuthRepository {
   addSession(session: StoredSession): Promise<void>;
   findSession(tokenHash: string): Promise<StoredSession | null>;
   removeSession(tokenHash: string): Promise<void>;
+  /** Closes every session but the given one (password change, #24). */
+  removeSessionsExcept(tokenHash: string): Promise<void>;
+  /** Deletes the sessions expired at `now` (#24). */
+  removeExpiredSessions(now: Date): Promise<void>;
 }

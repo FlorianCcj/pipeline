@@ -60,6 +60,55 @@ describe.each(implementations)("dépôt d'authentification (%s)", (_name, create
     expect(await repository.findSession("abc")).toBeNull();
   });
 
+  // Issue #24 : fermer toutes les sessions sauf une, et supprimer les sessions expirées.
+  it("supprime toutes les sessions sauf celle donnée", async () => {
+    const repository = await create();
+    await repository.addSession({ tokenHash: "courante", expiresAt });
+    await repository.addSession({ tokenHash: "autre", expiresAt });
+    await repository.addSession({ tokenHash: "volée", expiresAt });
+
+    await repository.removeSessionsExcept("courante");
+
+    expect(await repository.findSession("courante")).toEqual({ tokenHash: "courante", expiresAt });
+    expect(await repository.findSession("autre")).toBeNull();
+    expect(await repository.findSession("volée")).toBeNull();
+  });
+
+  it("supprime les sessions expirées à la date donnée, et garde les autres", async () => {
+    const repository = await create();
+    await repository.addSession({ tokenHash: "expirée", expiresAt: changedAt });
+    await repository.addSession({ tokenHash: "à l'heure pile", expiresAt });
+    await repository.addSession({ tokenHash: "valide", expiresAt: new Date("2026-12-15T09:00:00.000Z") });
+
+    await repository.removeExpiredSessions(expiresAt);
+
+    expect(await repository.findSession("expirée")).toBeNull();
+    expect(await repository.findSession("à l'heure pile")).toBeNull();
+    expect(await repository.findSession("valide")).not.toBeNull();
+  });
+
+  it.each(["", "  ", 42, null, undefined])(
+    "refuse de fermer les sessions avec un jeton mal formé (%j), et ne supprime rien",
+    async (tokenHash) => {
+      const repository = await create();
+      await repository.addSession({ tokenHash: "abc", expiresAt });
+
+      await expect(repository.removeSessionsExcept(tokenHash as unknown as string)).rejects.toThrow(InvalidAuthDataError);
+      expect(await repository.findSession("abc")).not.toBeNull();
+    },
+  );
+
+  it.each([null, "2026-12-15", new Date("invalide")])(
+    "refuse de purger avec une date mal formée (%j), et ne supprime rien",
+    async (now) => {
+      const repository = await create();
+      await repository.addSession({ tokenHash: "abc", expiresAt: changedAt });
+
+      await expect(repository.removeExpiredSessions(now as unknown as Date)).rejects.toThrow(InvalidAuthDataError);
+      expect(await repository.findSession("abc")).not.toBeNull();
+    },
+  );
+
   it.each([
     { hash: "", changedAt },
     { hash: 42, changedAt },
