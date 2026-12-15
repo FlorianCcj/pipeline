@@ -40,7 +40,10 @@ pnpm start
 pnpm lint     # ESLint flat config (next core-web-vitals + typescript + règles de couches)
 pnpm test     # Vitest, une passe (vitest run)
 pnpm exec vitest src/service/prospect-service.test.ts  # un seul fichier, en mode watch
+pnpm db:migrate  # applique le schéma à la base de DATABASE_URL (Turso en production), D-37
 ```
+
+`pnpm db:migrate` tourne sous Node seul, sans compilateur : Node retire les types, et `src/data/cli/resolve-hooks.mjs` résout l'alias `@/` et les imports sans extension. Le code qu'elle charge (`src/data/`, `src/config/`) ne doit donc utiliser que du TypeScript « effaçable » : pas d'`enum`, de `namespace` ni de propriété de paramètre (`constructor(readonly x)`). Le test `test/integration/migrate-command.test.ts` le vérifie.
 
 CI : `.github/workflows/ci.yml` lance le lint, les tests et le build sur chaque PR et sur chaque push vers `dev` et `main`. Le check `lint, test, build` est exigé avant toute fusion dans `main` (D-32). Sa dernière étape (`if: always()`) supprime les sources du runner quelle que soit l'issue du job, et `checkout` n'y laisse pas le jeton (D-33).
 

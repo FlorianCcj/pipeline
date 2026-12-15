@@ -10,15 +10,49 @@ export interface DatabaseConfig {
 /** Local SQLite file used when DATABASE_URL is not set (see .env.example). */
 export const DEFAULT_DATABASE_URL = "file:pipeline.db";
 
-/** Picks from the environment only what the database needs. */
-export function readDatabaseConfig(reader: EnvReader = env): DatabaseConfig {
-  return {
-    url: reader.get("DATABASE_URL") ?? DEFAULT_DATABASE_URL,
-    authToken: reader.get("DATABASE_AUTH_TOKEN"),
-  };
+/** Wrong database settings: the database is not opened. The message never shows a token or a password. */
+export class DatabaseConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DatabaseConfigError";
+  }
 }
 
-/** Opens a SQLite file (`file:`) or a managed libSQL database such as Turso (`libsql:`, `https:`). */
+/** A managed database (Turso) on the network: it needs a token (D-37). */
+const REMOTE_PROTOCOLS = ["libsql:", "https:", "wss:"];
+/** A libSQL server on this machine or network, such as `turso dev`: no token needed. */
+const SERVER_PROTOCOLS = ["http:", "ws:"];
+
+function checkUrl(url: string, authToken: string | undefined): void {
+  if (url === ":memory:" || url.startsWith("file:")) return;
+  let parsed: URL | null = null;
+  try {
+    parsed = new URL(url);
+  } catch {
+    // Reported below, without the value, which may hold credentials.
+  }
+  const known = parsed !== null && [...REMOTE_PROTOCOLS, ...SERVER_PROTOCOLS].includes(parsed.protocol);
+  if (parsed === null || !known || parsed.host === "") {
+    throw new DatabaseConfigError(
+      `DATABASE_URL doit être un fichier SQLite (file:…) ou l'URL d'une base libSQL (libsql://, https://, wss://, ou http://, ws:// pour un serveur local)${parsed ? ` : protocole « ${parsed.protocol} » refusé` : ""}.`,
+    );
+  }
+  if (REMOTE_PROTOCOLS.includes(parsed.protocol) && authToken === undefined && !parsed.searchParams.has("authToken")) {
+    throw new DatabaseConfigError(
+      "DATABASE_AUTH_TOKEN est obligatoire pour une base distante (libsql://, https://, wss://) : crée un jeton avec `turso db tokens create <base>`.",
+    );
+  }
+}
+
+/** Picks from the environment only what the database needs, and checks it (D-37). */
+export function readDatabaseConfig(reader: EnvReader = env): DatabaseConfig {
+  const url = reader.get("DATABASE_URL") ?? DEFAULT_DATABASE_URL;
+  const authToken = reader.get("DATABASE_AUTH_TOKEN");
+  checkUrl(url, authToken);
+  return { url, authToken };
+}
+
+/** Opens a SQLite file (`file:`) or a libSQL database: Turso (`libsql:`, `https:`, `wss:`) or a local server. */
 export function openDatabase(config: DatabaseConfig): Client {
   return createClient({ url: config.url, authToken: config.authToken });
 }

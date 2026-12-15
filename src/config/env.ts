@@ -9,9 +9,13 @@ export interface EnvReader {
 }
 
 export class MissingEnvError extends Error {
-  constructor(readonly variable: string) {
+  // A plain property, not a parameter property: Node runs this file without a TypeScript compiler (D-37).
+  readonly variable: string;
+
+  constructor(variable: string) {
     super(`La variable d'environnement ${variable} est obligatoire.`);
     this.name = "MissingEnvError";
+    this.variable = variable;
   }
 }
 

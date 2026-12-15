@@ -79,6 +79,22 @@ Le détail des conventions est dans [`CLAUDE.md`](CLAUDE.md) et [`.claude/rules/
 
 ## Déploiement
 
-L'app vise Vercel, avec une base libSQL managée.
-1. Définis dans le projet Vercel les variables `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `AUTH_PASSWORD` et `APP_URL`, plus `CALENDAR_FEED_TOKEN` si tu veux le flux iCal.
-2. Les migrations s'appliquent seules au premier accès à la base.
+L'app vise Vercel, avec une base Turso. En local et dans les tests, elle reste sur un fichier SQLite.
+
+1. Crée la base avec le CLI Turso, connecté à ton compte :
+
+   ```bash
+   turso db create pipeline
+   ```
+
+2. Applique le schéma (les migrations versionnées). URL et jeton viennent du CLI, sans passer par l'historique du shell :
+
+   ```bash
+   DATABASE_URL="$(turso db show pipeline --url)" DATABASE_AUTH_TOKEN="$(turso db tokens create pipeline)" pnpm db:migrate
+   ```
+
+   La commande affiche la version atteinte et l'hôte, jamais le jeton. Elle peut être relancée sans risque. Elle ne lit pas `.env.local`.
+
+3. Définis dans le projet Vercel les variables `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `AUTH_PASSWORD` et `APP_URL`, plus `CALENDAR_FEED_TOKEN` si tu veux le flux iCal.
+
+L'app applique aussi les migrations manquantes au premier accès à la base, par exemple après une mise à jour.

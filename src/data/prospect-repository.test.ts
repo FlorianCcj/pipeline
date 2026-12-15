@@ -10,6 +10,7 @@ import {
   migrate,
   openDatabase,
   readDatabaseConfig,
+  DatabaseConfigError,
 } from "./database";
 import {
   createInMemoryProspectRepository,
@@ -261,6 +262,33 @@ describe("configuration de la base", () => {
 
     expect(config).toEqual({ url: "https://pipeline-example.turso.io", authToken: "token" });
   });
+
+  // Turso : une base distante sans jeton est refusée au premier accès, en nommant la variable (D-37).
+  it.each(["libsql://pipeline-org.turso.io", "https://pipeline-org.turso.io", "wss://pipeline-org.turso.io"])(
+    "refuse la base distante %s sans DATABASE_AUTH_TOKEN",
+    (url) => {
+      const read = () => readDatabaseConfig(createEnvReader({ DATABASE_URL: url }));
+      expect(read).toThrow(DatabaseConfigError);
+      expect(read).toThrow(/DATABASE_AUTH_TOKEN/);
+    },
+  );
+
+  it("accepte un jeton passé dans l'URL, et un serveur libSQL local sans jeton", () => {
+    for (const url of ["libsql://pipeline-org.turso.io?authToken=abc", "http://127.0.0.1:8080", "ws://localhost:8080"]) {
+      expect(readDatabaseConfig(createEnvReader({ DATABASE_URL: url })).url).toBe(url);
+    }
+    expect(readDatabaseConfig(createEnvReader({ DATABASE_URL: ":memory:" })).url).toBe(":memory:");
+  });
+
+  it.each(["pipeline.db", "postgres://admin:motdepasse@db.example.com/pipeline", "libsql:"])(
+    "refuse une DATABASE_URL de format inconnu (%s), sans afficher ses identifiants",
+    (url) => {
+      const read = () => readDatabaseConfig(createEnvReader({ DATABASE_URL: url, DATABASE_AUTH_TOKEN: "jeton" }));
+      expect(read).toThrow(DatabaseConfigError);
+      expect(read).toThrow(/DATABASE_URL/);
+      expect(read).not.toThrow(/motdepasse|admin|jeton/);
+    },
+  );
 
   // Lot 1 · critère 4 : passer à une base managée ne change que la configuration.
   it("ouvre un client distant pour une URL de base managée", () => {

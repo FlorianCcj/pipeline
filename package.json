@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:migrate": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./src/data/cli/resolve-hooks.mjs ./src/data/cli/migrate.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
