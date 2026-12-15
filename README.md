@@ -19,7 +19,7 @@ pnpm install
 cp .env.example .env.local
 ```
 
-Dans `.env.local`, mets un mot de passe dans `AUTH_PASSWORD`. Si tu ne veux pas d'écran de connexion en local, mets plutôt `AUTH_MODE=off`. Sans l'un ou l'autre, l'app refuse de démarrer et nomme la variable manquante.
+Dans `.env.local`, mets un mot de passe d'au moins 12 caractères dans `AUTH_PASSWORD`. Si tu ne veux pas d'écran de connexion en local, mets plutôt `AUTH_MODE=off`. Sans l'un ou l'autre, l'app refuse de démarrer et nomme la variable manquante.
 
 ```bash
 pnpm dev
