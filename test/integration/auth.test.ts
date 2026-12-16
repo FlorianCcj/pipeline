@@ -101,6 +101,15 @@ describe("authentification", () => {
     expect(tooManyAttempts(15)).toMatch(/15 minutes/);
   });
 
+  // Issue #25 : les refus ne s'accumulent pas dans la base.
+  it("ne garde en base que les tentatives vérifiées", async () => {
+    const service = await startApp({ mode: "fixed" });
+    for (let i = 0; i < 60; i++) await service.login("mauvais");
+
+    const { rows } = await clients[0].execute("SELECT COUNT(*) AS count FROM auth_login_attempts");
+    expect(Number(rows[0].count)).toBe(5);
+  });
+
   // Lot 2 · critère 3 : en mode fixed, l'accès est donné sans changement.
   it("donne accès directement en mode fixed", async () => {
     const service = await startApp({ mode: "fixed" });

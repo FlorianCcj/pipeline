@@ -23,10 +23,12 @@ export interface AuthRepository {
   removeSessionsExcept(tokenHash: string): Promise<void>;
   /** Deletes the sessions expired at `now` (#24). */
   removeExpiredSessions(now: Date): Promise<void>;
-  /** Records a login attempt (#22). */
-  addLoginAttempt(at: Date): Promise<void>;
-  /** The login attempts made at or after `since`, oldest first. */
-  loginAttemptsSince(since: Date): Promise<Date[]>;
+  /** Records a login attempt (#22) and returns its id. */
+  addLoginAttempt(at: Date): Promise<number>;
+  /** Removes one attempt, a refused one (#25). */
+  removeLoginAttempt(id: number): Promise<void>;
+  /** The oldest `limit` login attempts made at or after `since`, oldest first: the read is bounded (#25). */
+  loginAttemptsSince(since: Date, limit: number): Promise<Date[]>;
   /** Deletes the login attempts made before `before`. */
   removeLoginAttemptsBefore(before: Date): Promise<void>;
   clearLoginAttempts(): Promise<void>;

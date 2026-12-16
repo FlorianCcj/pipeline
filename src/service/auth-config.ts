@@ -15,9 +15,9 @@ export interface AuthConfig {
   passwordMinLength: number;
   /** AUTH_SESSION_MAX_AGE_HOURS, default 12: a session expires after this time. */
   sessionMaxAgeHours: number;
-  /** AUTH_LOGIN_MAX_ATTEMPTS, default 5: login attempts allowed per window (D-36). */
+  /** AUTH_LOGIN_MAX_ATTEMPTS, default 5: passwords checked per window (D-39). */
   loginMaxAttempts: number;
-  /** AUTH_LOGIN_WINDOW_MINUTES, default 15: the sliding window those attempts are counted in (D-36). */
+  /** AUTH_LOGIN_WINDOW_MINUTES, default 15: the sliding window those attempts are counted in (D-39). */
   loginWindowMinutes: number;
   /** Session cookie sent over HTTPS only, in production (NODE_ENV). */
   secureCookies: boolean;

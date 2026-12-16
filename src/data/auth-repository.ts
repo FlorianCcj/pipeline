@@ -29,6 +29,13 @@ function checkDate(value: unknown, field: string): Date {
   return value;
 }
 
+function checkPositiveInteger(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {
+    throw new InvalidAuthDataError(`${field} must be a positive integer`);
+  }
+  return value;
+}
+
 function checkPassword(input: unknown): StoredPassword {
   const { hash, changedAt } = record(input);
   return { hash: checkText(hash, "hash"), changedAt: checkDate(changedAt, "changedAt") };
@@ -99,15 +106,26 @@ export function createSqlAuthRepository(getClient: () => Promise<Client>): AuthR
     async addLoginAttempt(input) {
       const at = checkDate(input, "at");
       const client = await getClient();
-      await client.execute({ sql: "INSERT INTO auth_login_attempts (attempted_at) VALUES (?)", args: [at.toISOString()] });
+      const result = await client.execute({
+        sql: "INSERT INTO auth_login_attempts (attempted_at) VALUES (?)",
+        args: [at.toISOString()],
+      });
+      return Number(result.lastInsertRowid);
     },
 
-    async loginAttemptsSince(input) {
+    async removeLoginAttempt(input) {
+      const id = checkPositiveInteger(input, "id");
+      const client = await getClient();
+      await client.execute({ sql: "DELETE FROM auth_login_attempts WHERE rowid = ?", args: [id] });
+    },
+
+    async loginAttemptsSince(input, limitInput) {
       const since = checkDate(input, "since");
+      const limit = checkPositiveInteger(limitInput, "limit");
       const client = await getClient();
       const { rows } = await client.execute({
-        sql: "SELECT attempted_at FROM auth_login_attempts WHERE attempted_at >= ? ORDER BY attempted_at",
-        args: [since.toISOString()],
+        sql: "SELECT attempted_at FROM auth_login_attempts WHERE attempted_at >= ? ORDER BY attempted_at LIMIT ?",
+        args: [since.toISOString(), limit],
       });
       return rows.map((row) => new Date(String(row.attempted_at)));
     },
@@ -129,7 +147,8 @@ export function createSqlAuthRepository(getClient: () => Promise<Client>): AuthR
 export function createInMemoryAuthRepository(): AuthRepository {
   let password: StoredPassword | null = null;
   const sessions = new Map<string, StoredSession>();
-  let attempts: Date[] = [];
+  let attempts: Array<{ id: number; at: Date }> = [];
+  let nextAttemptId = 1;
 
   return {
     async getPassword() {
@@ -160,18 +179,26 @@ export function createInMemoryAuthRepository(): AuthRepository {
       }
     },
     async addLoginAttempt(input) {
-      attempts.push(new Date(checkDate(input, "at")));
+      const id = nextAttemptId++;
+      attempts.push({ id, at: new Date(checkDate(input, "at")) });
+      return id;
     },
-    async loginAttemptsSince(input) {
+    async removeLoginAttempt(input) {
+      const id = checkPositiveInteger(input, "id");
+      attempts = attempts.filter((attempt) => attempt.id !== id);
+    },
+    async loginAttemptsSince(input, limitInput) {
       const since = checkDate(input, "since").getTime();
+      const limit = checkPositiveInteger(limitInput, "limit");
       return attempts
-        .filter((at) => at.getTime() >= since)
-        .sort((a, b) => a.getTime() - b.getTime())
-        .map((at) => new Date(at));
+        .filter(({ at }) => at.getTime() >= since)
+        .sort((a, b) => a.at.getTime() - b.at.getTime())
+        .slice(0, limit)
+        .map(({ at }) => new Date(at));
     },
     async removeLoginAttemptsBefore(input) {
       const before = checkDate(input, "before").getTime();
-      attempts = attempts.filter((at) => at.getTime() >= before);
+      attempts = attempts.filter(({ at }) => at.getTime() >= before);
     },
     async clearLoginAttempts() {
       attempts = [];

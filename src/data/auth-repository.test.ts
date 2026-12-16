@@ -118,8 +118,43 @@ describe.each(implementations)("dépôt d'authentification (%s)", (_name, create
     await repository.addLoginAttempt(minute(2));
     await repository.addLoginAttempt(minute(5));
 
-    expect(await repository.loginAttemptsSince(minute(5))).toEqual([minute(5), minute(10)]);
-    expect(await repository.loginAttemptsSince(minute(11))).toEqual([]);
+    expect(await repository.loginAttemptsSince(minute(5), 10)).toEqual([minute(5), minute(10)]);
+    expect(await repository.loginAttemptsSince(minute(11), 10)).toEqual([]);
+  });
+
+  // Issue #25 : la lecture est bornée, et une tentative refusée peut être retirée seule.
+  it("ne rend que les plus anciennes tentatives, dans la limite demandée", async () => {
+    const repository = await create();
+    for (const n of [9, 1, 5, 7]) await repository.addLoginAttempt(minute(n));
+
+    expect(await repository.loginAttemptsSince(minute(0), 2)).toEqual([minute(1), minute(5)]);
+  });
+
+  it("retire une seule tentative, désignée par l'identifiant rendu à son ajout", async () => {
+    const repository = await create();
+    const first = await repository.addLoginAttempt(minute(1));
+    const second = await repository.addLoginAttempt(minute(1));
+    expect(second).not.toBe(first);
+
+    await repository.removeLoginAttempt(second);
+
+    expect(await repository.loginAttemptsSince(minute(0), 10)).toEqual([minute(1)]);
+  });
+
+  it.each([0, -1, 1.5, "2", null])("refuse une limite de lecture mal formée (%j)", async (limit) => {
+    const repository = await create();
+
+    await expect(repository.loginAttemptsSince(minute(0), limit as unknown as number)).rejects.toThrow(
+      InvalidAuthDataError,
+    );
+  });
+
+  it.each([0, -1, 1.5, "1", null])("refuse un identifiant de tentative mal formé (%j), sans rien supprimer", async (id) => {
+    const repository = await create();
+    await repository.addLoginAttempt(minute(1));
+
+    await expect(repository.removeLoginAttempt(id as unknown as number)).rejects.toThrow(InvalidAuthDataError);
+    expect(await repository.loginAttemptsSince(minute(0), 10)).toEqual([minute(1)]);
   });
 
   it("supprime les tentatives antérieures à une date, ou toutes", async () => {
@@ -127,10 +162,10 @@ describe.each(implementations)("dépôt d'authentification (%s)", (_name, create
     for (const n of [1, 5, 9]) await repository.addLoginAttempt(minute(n));
 
     await repository.removeLoginAttemptsBefore(minute(5));
-    expect(await repository.loginAttemptsSince(minute(0))).toEqual([minute(5), minute(9)]);
+    expect(await repository.loginAttemptsSince(minute(0), 10)).toEqual([minute(5), minute(9)]);
 
     await repository.clearLoginAttempts();
-    expect(await repository.loginAttemptsSince(minute(0))).toEqual([]);
+    expect(await repository.loginAttemptsSince(minute(0), 10)).toEqual([]);
   });
 
   it.each([null, "2026-12-15", new Date("invalide")])(
@@ -141,8 +176,8 @@ describe.each(implementations)("dépôt d'authentification (%s)", (_name, create
 
       await expect(repository.addLoginAttempt(date as unknown as Date)).rejects.toThrow(InvalidAuthDataError);
       await expect(repository.removeLoginAttemptsBefore(date as unknown as Date)).rejects.toThrow(InvalidAuthDataError);
-      await expect(repository.loginAttemptsSince(date as unknown as Date)).rejects.toThrow(InvalidAuthDataError);
-      expect(await repository.loginAttemptsSince(minute(0))).toEqual([minute(1)]);
+      await expect(repository.loginAttemptsSince(date as unknown as Date, 10)).rejects.toThrow(InvalidAuthDataError);
+      expect(await repository.loginAttemptsSince(minute(0), 10)).toEqual([minute(1)]);
     },
   );
 

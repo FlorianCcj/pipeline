@@ -176,6 +176,36 @@ describe("limite des tentatives de connexion", () => {
     expect((await context.service.login("mot-de-passe-initial")).ok).toBe(true);
   });
 
+  // Issue #25 : une tentative refusée n'est pas gardée, et chaque tentative lit au plus AUTH_LOGIN_MAX_ATTEMPTS + 1 lignes.
+  it("ne garde pas les tentatives refusées, quel que soit leur nombre", async () => {
+    const context = setup();
+    await failTimes(context, 5);
+    for (let i = 0; i < 200; i++) await context.service.login("mauvais");
+
+    expect(await context.repository.loginAttemptsSince(new Date(0), 1000)).toHaveLength(5);
+  });
+
+  it("borne chaque lecture à AUTH_LOGIN_MAX_ATTEMPTS + 1 tentatives", async () => {
+    const context = setup({ loginMaxAttempts: 5 });
+    const loginAttemptsSince = vi.spyOn(context.repository, "loginAttemptsSince");
+
+    await failTimes(context, 5);
+    for (let i = 0; i < 10; i++) await context.service.login("mauvais");
+
+    expect(loginAttemptsSince.mock.calls.every(([, limit]) => limit === 6)).toBe(true);
+  });
+
+  it("n'allonge pas l'attente de celui qui insiste", async () => {
+    const context = setup();
+    await failTimes(context, 5);
+    context.advance(5 * MINUTE);
+    for (let i = 0; i < 50; i++) await context.service.login("mauvais");
+
+    context.advance(10 * MINUTE + 1);
+
+    expect((await context.service.login("mot-de-passe-initial")).ok).toBe(true);
+  });
+
   it("ne vérifie pas plus de AUTH_LOGIN_MAX_ATTEMPTS mots de passe, même en parallèle", async () => {
     const context = setup({ loginMaxAttempts: 5 });
     const getPassword = vi.spyOn(context.repository, "getPassword");

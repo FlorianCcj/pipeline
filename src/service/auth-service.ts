@@ -55,19 +55,22 @@ export function createAuthService({ config, repository, now = () => new Date() }
   }
 
   /**
-   * Counts this attempt, then says how long to wait when it is over the limit (D-36): null when the password may be
+   * Counts this attempt, then says how long to wait when it is over the limit (D-39): null when the password may be
    * checked. The attempt is recorded before the count, so parallel requests cannot check more passwords than allowed.
+   * A refused attempt is removed again, and the read stops at loginMaxAttempts + 1 rows: whatever the number of
+   * requests, the database holds and reads a bounded number of rows (#25).
    */
   async function minutesToWait(): Promise<number | null> {
     const at = now();
     const window = config.loginWindowMinutes * MINUTE;
     const windowStart = new Date(at.getTime() - window);
     await repository.removeLoginAttemptsBefore(windowStart);
-    await repository.addLoginAttempt(at);
-    const attempts = await repository.loginAttemptsSince(windowStart);
+    const id = await repository.addLoginAttempt(at);
+    const attempts = await repository.loginAttemptsSince(windowStart, config.loginMaxAttempts + 1);
     if (attempts.length <= config.loginMaxAttempts) return null;
-    // A new attempt is allowed once all but loginMaxAttempts - 1 of these have left the window.
-    const freedAt = attempts[attempts.length - config.loginMaxAttempts].getTime() + window;
+    await repository.removeLoginAttempt(id);
+    // Only checked attempts are kept: a new one is allowed once the oldest leaves the window.
+    const freedAt = attempts[0].getTime() + window;
     return Math.max(1, Math.ceil((freedAt - at.getTime()) / MINUTE));
   }
 
@@ -81,7 +84,7 @@ export function createAuthService({ config, repository, now = () => new Date() }
     mode: config.mode as AuthMode,
     secureCookies: config.secureCookies,
 
-    /** Opens a session when the password is right, within the attempts limit (D-36). The input is checked at run time (D-22). */
+    /** Opens a session when the password is right, within the attempts limit (D-39). The input is checked at run time (D-22). */
     async login(password: unknown): Promise<LoginResult> {
       if (typeof password !== "string" || password === "") {
         return { ok: false, errors: { password: PASSWORD_REQUIRED } };
