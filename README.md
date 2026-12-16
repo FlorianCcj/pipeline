@@ -19,13 +19,17 @@ pnpm install
 cp .env.example .env.local
 ```
 
-Dans `.env.local`, mets un mot de passe dans `AUTH_PASSWORD`. Si tu ne veux pas d'écran de connexion en local, mets plutôt `AUTH_MODE=off`. Sans l'un ou l'autre, l'app refuse de démarrer et nomme la variable manquante.
+Dans `.env.local` :
+- mets un mot de passe d'au moins 12 caractères dans `AUTH_PASSWORD`, ou `AUTH_MODE=off` si tu ne veux pas d'écran de connexion en local ;
+- choisis la base : `DATABASE_PROVIDER=sqlite` pour un fichier local, ou laisse `turso` (la valeur par défaut) avec `DATABASE_URL` et `DATABASE_AUTH_TOKEN` (voir « Déploiement »).
+
+Sans ces réglages, l'app refuse de démarrer et nomme la variable manquante.
 
 ```bash
 pnpm dev
 ```
 
-L'app répond sur http://localhost:3000. La base est un fichier SQLite local, `pipeline.db`, créé au premier accès et ignoré par git.
+L'app répond sur http://localhost:3000. En SQLite, la base est le fichier `pipeline.db` (ou `DATABASE_FILE`), créé au premier accès et ignoré par git. Pour passer de l'une à l'autre, change seulement `DATABASE_PROVIDER`.
 
 ## Commandes
 
@@ -45,7 +49,9 @@ Toutes les variables sont décrites dans [`.env.example`](.env.example), avec un
 
 | Variable | Rôle |
 |---|---|
-| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | base SQLite locale par défaut, ou base libSQL managée (Turso) en production |
+| `DATABASE_PROVIDER` | base utilisée : `turso` (par défaut) ou `sqlite` |
+| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | base Turso |
+| `DATABASE_FILE` | fichier SQLite local (par défaut `pipeline.db`) |
 | `AUTH_MODE`, `AUTH_PASSWORD`, `AUTH_*` | connexion : `rotation` (par défaut), `fixed` ou `off` |
 | `APP_TIME_ZONE` | fuseau du jour courant (par défaut `Europe/Paris`) |
 | `APP_URL`, `CALENDAR_FEED_TOKEN` | flux iCal des prochains contacts (fermé sans jeton) |
@@ -79,6 +85,22 @@ Le détail des conventions est dans [`CLAUDE.md`](CLAUDE.md) et [`.claude/rules/
 
 ## Déploiement
 
-L'app vise Vercel, avec une base libSQL managée.
-1. Définis dans le projet Vercel les variables `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `AUTH_PASSWORD` et `APP_URL`, plus `CALENDAR_FEED_TOKEN` si tu veux le flux iCal.
-2. Les migrations s'appliquent seules au premier accès à la base.
+L'app vise Vercel, avec une base Turso, la base par défaut. En local, `DATABASE_PROVIDER=sqlite` passe sur un fichier ; les tests utilisent toujours SQLite.
+
+1. Crée la base avec le CLI Turso, connecté à ton compte :
+
+   ```bash
+   turso db create pipeline
+   ```
+
+2. Applique le schéma (les migrations versionnées). URL et jeton viennent du CLI, sans passer par l'historique du shell :
+
+   ```bash
+   DATABASE_URL="$(turso db show pipeline --url)" DATABASE_AUTH_TOKEN="$(turso db tokens create pipeline)" pnpm db:migrate
+   ```
+
+   La commande affiche la version atteinte et l'hôte, jamais le jeton. Elle peut être relancée sans risque. Elle ne lit pas `.env.local`. Pour un fichier SQLite : `DATABASE_PROVIDER=sqlite pnpm db:migrate`.
+
+3. Définis dans le projet Vercel les variables `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `AUTH_PASSWORD` et `APP_URL`, plus `CALENDAR_FEED_TOKEN` si tu veux le flux iCal. `DATABASE_PROVIDER` peut rester absente : elle vaut `turso` par défaut.
+
+L'app applique aussi les migrations manquantes au premier accès à la base, par exemple après une mise à jour.

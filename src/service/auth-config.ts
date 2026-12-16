@@ -11,10 +11,14 @@ export interface AuthConfig {
   password: string | null;
   /** AUTH_PASSWORD_MAX_AGE_DAYS (D-06), default 90. */
   passwordMaxAgeDays: number;
-  /** AUTH_PASSWORD_MIN_LENGTH, default 12: minimum length of a new password. */
+  /** AUTH_PASSWORD_MIN_LENGTH, default 12: minimum length of AUTH_PASSWORD and of a new password (D-34). */
   passwordMinLength: number;
   /** AUTH_SESSION_MAX_AGE_HOURS, default 12: a session expires after this time. */
   sessionMaxAgeHours: number;
+  /** AUTH_LOGIN_MAX_ATTEMPTS, default 5: passwords checked per window (D-39). */
+  loginMaxAttempts: number;
+  /** AUTH_LOGIN_WINDOW_MINUTES, default 15: the sliding window those attempts are counted in (D-39). */
+  loginWindowMinutes: number;
   /** Session cookie sent over HTTPS only, in production (NODE_ENV). */
   secureCookies: boolean;
 }
@@ -51,12 +55,22 @@ export function readAuthConfig(reader: EnvReader = env): AuthConfig {
     );
   }
 
+  // AUTH_PASSWORD opens the app (for good in fixed mode): it is held to the same minimum length as a new one (#23).
+  const passwordMinLength = positiveInteger(reader, "AUTH_PASSWORD_MIN_LENGTH", 12);
+  if (mode !== "off" && password !== null && password.length < passwordMinLength) {
+    throw new AuthConfigError(
+      `AUTH_PASSWORD doit contenir au moins ${passwordMinLength} caractères (AUTH_PASSWORD_MIN_LENGTH) : l'application ne démarre pas avec un mot de passe plus court.`,
+    );
+  }
+
   return {
     mode,
     password: mode === "off" ? null : password,
     passwordMaxAgeDays: positiveInteger(reader, "AUTH_PASSWORD_MAX_AGE_DAYS", 90),
-    passwordMinLength: positiveInteger(reader, "AUTH_PASSWORD_MIN_LENGTH", 12),
+    passwordMinLength,
     sessionMaxAgeHours: positiveInteger(reader, "AUTH_SESSION_MAX_AGE_HOURS", 12),
+    loginMaxAttempts: positiveInteger(reader, "AUTH_LOGIN_MAX_ATTEMPTS", 5),
+    loginWindowMinutes: positiveInteger(reader, "AUTH_LOGIN_WINDOW_MINUTES", 15),
     secureCookies: reader.get("NODE_ENV") === "production",
   };
 }

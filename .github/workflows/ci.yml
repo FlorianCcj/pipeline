@@ -19,6 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The job never pushes: the token is not written to .git/config on the runner.
+          persist-credentials: false
 
       # pnpm version comes from the packageManager field of package.json.
       - uses: pnpm/action-setup@v6
@@ -38,3 +41,11 @@ jobs:
 
       - name: Build (includes type checking)
         run: pnpm build
+
+      # Always runs, whatever the job's outcome (success, failure, cancellation), D-33. GitHub-hosted runners
+      # are already discarded after each job: this removes the sources and build outputs anyway.
+      - name: Remove sources from the runner
+        if: always()
+        run: |
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+          echo "Remaining files in the workspace: $(find "$GITHUB_WORKSPACE" -mindepth 1 | wc -l)"

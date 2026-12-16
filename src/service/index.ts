@@ -25,6 +25,8 @@ export const calendarFeedService = createCalendarFeedService({
 
 /** Today's calendar date in APP_TIME_ZONE, for default form values. */
 export { today };
+/** Startup check of the database settings (D-41). */
+export { checkDatabaseConfig } from "@/data";
 
 let authService: AuthService | undefined;
 
