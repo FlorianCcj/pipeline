@@ -5,7 +5,7 @@ import type { Client } from "@libsql/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEnvReader } from "@/config/env";
 import {
-  DEFAULT_DATABASE_URL,
+  DEFAULT_SQLITE_FILE,
   lazyDatabase,
   migrate,
   openDatabase,
@@ -245,9 +245,57 @@ describe.each(implementations)("dépôt de prospects (%s)", (_name, create) => {
 });
 
 describe("configuration de la base", () => {
-  it("utilise un fichier SQLite local par défaut", () => {
-    expect(readDatabaseConfig(createEnvReader({}))).toEqual({ url: DEFAULT_DATABASE_URL, authToken: undefined });
-    expect(DEFAULT_DATABASE_URL).toBe("file:pipeline.db");
+  // D-41 : Turso par défaut ; DATABASE_PROVIDER=sqlite bascule sur un fichier local.
+  it("utilise Turso par défaut, et refuse sans DATABASE_URL en nommant DATABASE_URL et DATABASE_PROVIDER", () => {
+    const read = () => readDatabaseConfig(createEnvReader({}));
+    expect(read).toThrow(DatabaseConfigError);
+    expect(read).toThrow(/DATABASE_URL.*DATABASE_PROVIDER=sqlite/);
+  });
+
+  it("utilise le fichier SQLite pipeline.db quand DATABASE_PROVIDER vaut sqlite", () => {
+    expect(readDatabaseConfig(createEnvReader({ DATABASE_PROVIDER: "sqlite" }))).toEqual({
+      url: "file:pipeline.db",
+      authToken: undefined,
+    });
+    expect(DEFAULT_SQLITE_FILE).toBe("pipeline.db");
+  });
+
+  it("lit le fichier SQLite dans DATABASE_FILE, ou une base en mémoire", () => {
+    const read = (file: string) => readDatabaseConfig(createEnvReader({ DATABASE_PROVIDER: "sqlite", DATABASE_FILE: file }));
+    expect(read("data/essai.db").url).toBe("file:data/essai.db");
+    expect(read(":memory:").url).toBe(":memory:");
+  });
+
+  it("bascule entre Turso et SQLite par la seule variable DATABASE_PROVIDER", () => {
+    const both = {
+      DATABASE_URL: "libsql://pipeline-org.turso.io",
+      DATABASE_AUTH_TOKEN: "valeur-du-jeton-42",
+      DATABASE_FILE: "local.db",
+    };
+
+    expect(readDatabaseConfig(createEnvReader({ ...both, DATABASE_PROVIDER: "turso" }))).toEqual({
+      url: "libsql://pipeline-org.turso.io",
+      authToken: "valeur-du-jeton-42",
+    });
+    expect(readDatabaseConfig(createEnvReader(both))).toEqual(
+      readDatabaseConfig(createEnvReader({ ...both, DATABASE_PROVIDER: "turso" })),
+    );
+    expect(readDatabaseConfig(createEnvReader({ ...both, DATABASE_PROVIDER: "sqlite" }))).toEqual({
+      url: "file:local.db",
+      authToken: undefined,
+    });
+  });
+
+  it.each(["postgres", "SQLite", "file"])("refuse un DATABASE_PROVIDER inconnu (%s), en le nommant", (provider) => {
+    const read = () => readDatabaseConfig(createEnvReader({ DATABASE_PROVIDER: provider, DATABASE_FILE: "x.db" }));
+    expect(read).toThrow(DatabaseConfigError);
+    expect(read).toThrow(/DATABASE_PROVIDER.*turso.*sqlite/);
+  });
+
+  it.each(["file:pipeline.db", ":memory:"])("refuse une base SQLite (%s) dans DATABASE_URL en mode turso", (url) => {
+    const read = () => readDatabaseConfig(createEnvReader({ DATABASE_URL: url }));
+    expect(read).toThrow(DatabaseConfigError);
+    expect(read).toThrow(/DATABASE_PROVIDER=sqlite/);
   });
 
   // Lot 1 · critère 4 : passer à une base managée ne change que la configuration.
@@ -263,7 +311,7 @@ describe("configuration de la base", () => {
     expect(config).toEqual({ url: "https://pipeline-example.turso.io", authToken: "token" });
   });
 
-  // Turso : une base distante sans jeton est refusée au premier accès, en nommant la variable (D-37).
+  // Turso : une base distante sans jeton est refusée au premier accès, en nommant la variable (D-41).
   it.each(["libsql://pipeline-org.turso.io", "https://pipeline-org.turso.io", "wss://pipeline-org.turso.io"])(
     "refuse la base distante %s sans DATABASE_AUTH_TOKEN",
     (url) => {
@@ -277,7 +325,6 @@ describe("configuration de la base", () => {
     for (const url of ["libsql://pipeline-org.turso.io?authToken=abc", "http://127.0.0.1:8080", "ws://localhost:8080"]) {
       expect(readDatabaseConfig(createEnvReader({ DATABASE_URL: url })).url).toBe(url);
     }
-    expect(readDatabaseConfig(createEnvReader({ DATABASE_URL: ":memory:" })).url).toBe(":memory:");
   });
 
   // Issue #26 : http:// et ws:// ne transportent pas le jeton sans TLS hors de la machine.

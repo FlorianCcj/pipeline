@@ -9,7 +9,7 @@ export interface EnvReader {
 }
 
 export class MissingEnvError extends Error {
-  // A plain property, not a parameter property: Node runs this file without a TypeScript compiler (D-37).
+  // A plain property, not a parameter property: Node runs this file without a TypeScript compiler (D-41).
   readonly variable: string;
 
   constructor(variable: string) {

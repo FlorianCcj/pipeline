@@ -1,4 +1,5 @@
-// `pnpm db:migrate` (D-37): applies the schema to the database of DATABASE_URL and DATABASE_AUTH_TOKEN,
+// `pnpm db:migrate` (D-41): applies the schema to the database chosen by DATABASE_PROVIDER (DATABASE_URL and
+// DATABASE_AUTH_TOKEN for Turso, DATABASE_FILE for SQLite),
 // read from the environment only (not from .env.local). Prints the database without its token.
 import { applySchema } from "../apply-schema";
 import { readDatabaseConfig } from "../database";

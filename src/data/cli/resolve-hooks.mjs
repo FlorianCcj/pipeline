@@ -1,4 +1,4 @@
-// Lets plain Node run the data layer's TypeScript for `pnpm db:migrate` (D-37), without a build step or a
+// Lets plain Node run the data layer's TypeScript for `pnpm db:migrate` (D-41), without a build step or a
 // TypeScript runner: Node strips the types itself, and these hooks resolve what only the bundler knew,
 // the `@/` alias of tsconfig.json and imports written without their `.ts` extension.
 import { registerHooks } from "node:module";

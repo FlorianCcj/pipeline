@@ -17,6 +17,11 @@ const getDatabase = lazyDatabase(async () => {
   }
 });
 
+/** Checks the database settings without opening it, so that the server stops at startup when they are wrong (D-41). */
+export function checkDatabaseConfig(): void {
+  readDatabaseConfig();
+}
+
 export const prospectRepository = createSqlProspectRepository(getDatabase);
 export const authRepository = createSqlAuthRepository(getDatabase);
 export const contactRepository = createSqlContactRepository(getDatabase);

@@ -17,7 +17,7 @@ function temporaryUrl() {
   return `file:${join(dir, "pipeline.db")}`;
 }
 
-// D-37 : `pnpm db:migrate` applique le schéma à la base de DATABASE_URL (Turso en production).
+// D-41 : `pnpm db:migrate` applique le schéma à la base choisie (Turso par défaut).
 describe("application du schéma", () => {
   it("crée toutes les tables sur une base vide et donne la version atteinte", async () => {
     const url = temporaryUrl();

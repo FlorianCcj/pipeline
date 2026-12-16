@@ -140,9 +140,38 @@ describe("démarrage", () => {
   it("démarre en mode off sans AUTH_PASSWORD", async () => {
     vi.stubEnv("AUTH_MODE", "off");
     vi.stubEnv("AUTH_PASSWORD", "");
+    vi.stubEnv("DATABASE_PROVIDER", "sqlite");
     const { register } = await import("@/instrumentation");
 
     const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+
+    await register();
+
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  // D-41 : une base mal configurée arrête le serveur au démarrage, au lieu de faire échouer chaque page.
+  it("refuse de démarrer sans DATABASE_URL quand la base est Turso (par défaut)", async () => {
+    vi.stubEnv("AUTH_MODE", "off");
+    vi.stubEnv("DATABASE_PROVIDER", "");
+    vi.stubEnv("DATABASE_URL", "");
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { register } = await import("@/instrumentation");
+
+    await register();
+
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(/DATABASE_URL/));
+  });
+
+  it("démarre sur SQLite quand DATABASE_PROVIDER vaut sqlite", async () => {
+    vi.stubEnv("AUTH_MODE", "off");
+    vi.stubEnv("DATABASE_PROVIDER", "sqlite");
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const { register } = await import("@/instrumentation");
 
     await register();
 

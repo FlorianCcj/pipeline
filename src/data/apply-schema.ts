@@ -2,7 +2,7 @@ import "server-only";
 import type { Client } from "@libsql/client";
 import { type DatabaseConfig, migrate, openDatabase } from "./database";
 
-// `pnpm db:migrate` (D-37): applies the versioned migrations to the database of DATABASE_URL, Turso included.
+// `pnpm db:migrate` (D-41): applies the versioned migrations to the database of DATABASE_URL, Turso included.
 // The app also applies them on first access; this command lets the schema exist before the first deployment.
 
 /** The database, named without its token or credentials: protocol and host for a remote one. */

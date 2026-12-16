@@ -7,8 +7,12 @@ export interface DatabaseConfig {
   authToken?: string;
 }
 
-/** Local SQLite file used when DATABASE_URL is not set (see .env.example). */
-export const DEFAULT_DATABASE_URL = "file:pipeline.db";
+/** DATABASE_PROVIDER (D-41): turso by default, or sqlite for a local file. */
+export type DatabaseProvider = "turso" | "sqlite";
+const PROVIDERS: readonly string[] = ["turso", "sqlite"];
+
+/** Local SQLite file used when DATABASE_PROVIDER is sqlite and DATABASE_FILE is not set (see .env.example). */
+export const DEFAULT_SQLITE_FILE = "pipeline.db";
 
 /** Wrong database settings: the database is not opened. The message never shows a token or a password. */
 export class DatabaseConfigError extends Error {
@@ -18,14 +22,18 @@ export class DatabaseConfigError extends Error {
   }
 }
 
-/** A managed database (Turso) on the network: it needs a token (D-37). */
+/** A managed database (Turso) on the network: it needs a token (D-41). */
 const REMOTE_PROTOCOLS = ["libsql:", "https:", "wss:"];
 /** A libSQL server on this machine, such as `turso dev`: no TLS, so only on a loopback host (#26, D-40). */
 const SERVER_PROTOCOLS = ["http:", "ws:"];
 const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
 function checkUrl(url: string, authToken: string | undefined): void {
-  if (url === ":memory:" || url.startsWith("file:")) return;
+  if (url === ":memory:" || url.startsWith("file:")) {
+    throw new DatabaseConfigError(
+      "DATABASE_URL désigne une base SQLite locale : mets DATABASE_PROVIDER=sqlite (et DATABASE_FILE pour choisir le fichier).",
+    );
+  }
   let parsed: URL | null = null;
   try {
     parsed = new URL(url);
@@ -35,7 +43,7 @@ function checkUrl(url: string, authToken: string | undefined): void {
   const known = parsed !== null && [...REMOTE_PROTOCOLS, ...SERVER_PROTOCOLS].includes(parsed.protocol);
   if (parsed === null || !known || parsed.host === "") {
     throw new DatabaseConfigError(
-      `DATABASE_URL doit être un fichier SQLite (file:…) ou l'URL d'une base libSQL (libsql://, https://, wss://, ou http://, ws:// pour un serveur local)${parsed ? ` : protocole « ${parsed.protocol} » refusé` : ""}.`,
+      `DATABASE_URL doit être l'URL d'une base libSQL (libsql://, https://, wss://, ou http://, ws:// pour un serveur local)${parsed ? ` : protocole « ${parsed.protocol} » refusé` : ""}.`,
     );
   }
   if (SERVER_PROTOCOLS.includes(parsed.protocol) && !LOOPBACK_HOSTS.includes(parsed.hostname)) {
@@ -50,9 +58,29 @@ function checkUrl(url: string, authToken: string | undefined): void {
   }
 }
 
-/** Picks from the environment only what the database needs, and checks it (D-37). */
+/**
+ * Picks from the environment only what the database needs, and checks it (D-41). DATABASE_PROVIDER alone switches
+ * between Turso (default: DATABASE_URL, DATABASE_AUTH_TOKEN) and a SQLite file (DATABASE_FILE), so both settings can
+ * stay in the environment.
+ */
 export function readDatabaseConfig(reader: EnvReader = env): DatabaseConfig {
-  const url = reader.get("DATABASE_URL") ?? DEFAULT_DATABASE_URL;
+  const provider = reader.get("DATABASE_PROVIDER") ?? "turso";
+  if (!PROVIDERS.includes(provider)) {
+    throw new DatabaseConfigError(`DATABASE_PROVIDER doit valoir turso (par défaut) ou sqlite (reçu : « ${provider} »).`);
+  }
+
+  if (provider === "sqlite") {
+    const file = reader.get("DATABASE_FILE") ?? DEFAULT_SQLITE_FILE;
+    const url = file === ":memory:" || file.startsWith("file:") ? file : `file:${file}`;
+    return { url, authToken: undefined };
+  }
+
+  const url = reader.get("DATABASE_URL");
+  if (url === undefined) {
+    throw new DatabaseConfigError(
+      "DATABASE_URL est obligatoire avec Turso, la base par défaut (libsql://<base>-<org>.turso.io) ; pour un fichier SQLite local, mets DATABASE_PROVIDER=sqlite.",
+    );
+  }
   const authToken = reader.get("DATABASE_AUTH_TOKEN");
   checkUrl(url, authToken);
   return { url, authToken };
