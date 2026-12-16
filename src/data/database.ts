@@ -20,8 +20,9 @@ export class DatabaseConfigError extends Error {
 
 /** A managed database (Turso) on the network: it needs a token (D-37). */
 const REMOTE_PROTOCOLS = ["libsql:", "https:", "wss:"];
-/** A libSQL server on this machine or network, such as `turso dev`: no token needed. */
+/** A libSQL server on this machine, such as `turso dev`: no TLS, so only on a loopback host (#26, D-40). */
 const SERVER_PROTOCOLS = ["http:", "ws:"];
+const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
 function checkUrl(url: string, authToken: string | undefined): void {
   if (url === ":memory:" || url.startsWith("file:")) return;
@@ -35,6 +36,11 @@ function checkUrl(url: string, authToken: string | undefined): void {
   if (parsed === null || !known || parsed.host === "") {
     throw new DatabaseConfigError(
       `DATABASE_URL doit être un fichier SQLite (file:…) ou l'URL d'une base libSQL (libsql://, https://, wss://, ou http://, ws:// pour un serveur local)${parsed ? ` : protocole « ${parsed.protocol} » refusé` : ""}.`,
+    );
+  }
+  if (SERVER_PROTOCOLS.includes(parsed.protocol) && !LOOPBACK_HOSTS.includes(parsed.hostname)) {
+    throw new DatabaseConfigError(
+      `DATABASE_URL en ${parsed.protocol}// n'est accepté que pour un serveur local (localhost, 127.0.0.1, [::1]) : sans TLS, le jeton circulerait en clair. Pour Turso, utilise libsql://.`,
     );
   }
   if (REMOTE_PROTOCOLS.includes(parsed.protocol) && authToken === undefined && !parsed.searchParams.has("authToken")) {

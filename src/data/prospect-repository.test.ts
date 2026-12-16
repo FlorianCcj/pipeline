@@ -280,6 +280,28 @@ describe("configuration de la base", () => {
     expect(readDatabaseConfig(createEnvReader({ DATABASE_URL: ":memory:" })).url).toBe(":memory:");
   });
 
+  // Issue #26 : http:// et ws:// ne transportent pas le jeton sans TLS hors de la machine.
+  it.each([
+    "http://pipeline-org.turso.io",
+    "ws://pipeline-org.turso.io",
+    "http://192.168.1.10:8080",
+    "http://localhost.example.com:8080",
+  ])("refuse %s, qui n'est pas un serveur local, même avec un jeton", (url) => {
+    for (const token of [undefined, "valeur-du-jeton-42"]) {
+      const read = () => readDatabaseConfig(createEnvReader({ DATABASE_URL: url, DATABASE_AUTH_TOKEN: token }));
+      expect(read).toThrow(DatabaseConfigError);
+      expect(read).toThrow(/DATABASE_URL.*(localhost|127\.0\.0\.1)/);
+      expect(read).not.toThrow(/valeur-du-jeton-42/);
+    }
+  });
+
+  it.each(["http://localhost:8080", "http://127.0.0.1:8080", "http://[::1]:8080", "ws://localhost:8080"])(
+    "accepte le serveur libSQL local %s",
+    (url) => {
+      expect(readDatabaseConfig(createEnvReader({ DATABASE_URL: url })).url).toBe(url);
+    },
+  );
+
   it.each(["pipeline.db", "postgres://admin:motdepasse@db.example.com/pipeline", "libsql:"])(
     "refuse une DATABASE_URL de format inconnu (%s), sans afficher ses identifiants",
     (url) => {
