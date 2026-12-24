@@ -44,6 +44,7 @@ Chaque règle s'applique aux chemins indiqués dans son en-tête (`paths`).
 | `INTENT.md` | Exigences du produit, à lire avant tout travail. |
 | `lots.md` | Lots, critères d'acceptation et leurs décisions. |
 | `DECISIONS.md` | Décisions techniques et de process (D-14 et suivantes). |
+| `docs/decisions/` | Décisions d'architecture (ADR), avec le skill `decision-context`. |
 
 ### Contrôles automatiques
 
