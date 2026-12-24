@@ -14,6 +14,8 @@ Le découpage en lots validé, avec ses critères d'acceptation et sa table de d
 
 Les décisions techniques et de process (D-14 et suivantes) sont dans `DECISIONS.md`.
 
+La liste des fichiers du harnais (instructions, règles, skills, agents, contrôles) est dans `HARNAIS.md` : mets-la à jour quand tu en ajoutes ou en retires un.
+
 Résumé de `INTENT.md` :
 - Suivi de prospects mono-utilisateur, données personnelles (nom, prénom, date de naissance, mails, téléphones), workflow de cycle de vie, conformité RGPD.
 - Chaque date de contact crée un événement interne ; un contact ne peut pas être clôturé sans date de prochain contact.
@@ -71,7 +73,7 @@ Tests : Vitest, fichiers `*.test.ts(x)` à côté du code dans `src/`, nommés p
 - Tailwind CSS v4 est branché via une règle Turbopack (`@tailwindcss/turbopack` sur `*.css`), pas via PostCSS. Le thème est déclaré en CSS dans `src/app/globals.css` (`@theme inline`), il n'y a pas de `tailwind.config`.
 - Les types globaux de route (`LayoutProps<"/">`, etc.) sont générés par Next dans `.next/types`.
 - `pnpm-workspace.yaml` désactive les scripts de build de `sharp` et `unrs-resolver`.
-- `.gitignore` exclut `.env*` (sauf `.env.example`), les bases locales `*.db` / `*.db-journal` et les fichiers personnels `*.local.md`.
+- `.gitignore` exclut `.env*` (sauf `.env.example`), les bases locales `*.db` / `*.db-journal` et les fichiers personnels `*.local.md` / `*.local.json`.
 
 ## UI et thème
 
