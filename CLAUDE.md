@@ -71,7 +71,7 @@ Tests : Vitest, fichiers `*.test.ts(x)` à côté du code dans `src/`, nommés p
 - Tailwind CSS v4 est branché via une règle Turbopack (`@tailwindcss/turbopack` sur `*.css`), pas via PostCSS. Le thème est déclaré en CSS dans `src/app/globals.css` (`@theme inline`), il n'y a pas de `tailwind.config`.
 - Les types globaux de route (`LayoutProps<"/">`, etc.) sont générés par Next dans `.next/types`.
 - `pnpm-workspace.yaml` désactive les scripts de build de `sharp` et `unrs-resolver`.
-- `.gitignore` exclut `.env*` (sauf `.env.example`) et les bases locales `*.db` / `*.db-journal`.
+- `.gitignore` exclut `.env*` (sauf `.env.example`), les bases locales `*.db` / `*.db-journal` et les fichiers personnels `*.local.md`.
 
 ## UI et thème
 
