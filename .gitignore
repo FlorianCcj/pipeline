@@ -45,5 +45,6 @@ next-env.d.ts
 *.db
 *.db-journal
 
-# personal notes and local instructions
+# personal notes, local instructions and local settings
 *.local.md
+*.local.json
