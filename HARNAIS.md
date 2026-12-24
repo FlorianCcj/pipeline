@@ -27,7 +27,7 @@ Chaque règle s'applique aux chemins indiqués dans son en-tête (`paths`).
 |---|---|
 | `.claude/skills/lot/SKILL.md` | Traiter un lot de `lots.md` : plan validé, TDD, preuves, PR. |
 | `.claude/skills/backlog/SKILL.md` | Gérer le backlog dans les issues GitHub avec `gh`. |
-| `.claude/skills/decision-context/SKILLS.md` | Lire et écrire les décisions d'architecture (ADR) dans `docs/decisions/`. |
+| `.claude/skills/decision-context/SKILL.md` | Lire et écrire les décisions d'architecture (ADR) dans `docs/decisions/`. |
 
 ### Agents
 
