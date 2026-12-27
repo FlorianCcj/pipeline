@@ -44,6 +44,13 @@ Chaque règle s'applique aux chemins indiqués dans son en-tête (`paths`).
 |---|---|
 | `.mcp.json` | Serveur `playwright` (`@playwright/mcp`) : piloter un navigateur. |
 
+### Worktrees
+
+| Fichier | Rôle |
+|---|---|
+| `.claude/settings.json` | Réglages partagés de Claude Code : un nouveau worktree part du commit courant (`worktree.baseRef: head`). |
+| `.worktreeinclude` | Fichiers ignorés par git copiés dans chaque nouveau worktree (`.env`, `.env.local`). |
+
 ### Specs lues par les agents
 
 | Fichier | Rôle |
@@ -67,6 +74,7 @@ Ces fichiers restent sur le poste de chacun. Aucun n'est nécessaire pour travai
 | Motif | Exemples |
 |---|---|
 | `*.local.md` | `CLAUDE.local.md`, `AGENTS.local.md` : instructions personnelles |
+| `.claude/worktrees/` | Worktrees créés par Claude Code, un par agent |
 | `*.local.json` | `.claude/settings.local.json` : réglages et permissions personnels de Claude Code |
 
 Pour savoir quels fichiers sont ignorés sur ton poste :

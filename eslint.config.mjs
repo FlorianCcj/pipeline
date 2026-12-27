@@ -124,6 +124,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Worktrees of other agents: each one lints itself.
+    ".claude/worktrees/**",
   ]),
 ]);
 

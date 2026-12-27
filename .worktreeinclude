@@ -1,0 +1,3 @@
+# Fichiers ignorés par git que Claude Code copie dans chaque nouveau worktree (syntaxe .gitignore).
+.env
+.env.local
