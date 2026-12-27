@@ -36,6 +36,7 @@ Chaque règle s'applique aux chemins indiqués dans son en-tête (`paths`).
 | `.claude/agents/backlog.md` | Découpe une demande en vrac en issues GitHub, avec le skill `backlog`. |
 | `.claude/agents/revue.md` | Relit le diff de la PR d'un lot, en lecture seule. |
 | `.claude/agents/securite.md` | Contrôle la sécurité du dépôt, en lecture seule. |
+| `.claude/agents/meteorologue.md` | Donne la météo actuelle d'une ville avec Open-Meteo. |
 
 ### Serveurs MCP
 
