@@ -10,6 +10,7 @@ paths:
 - `src/data/index.ts` est le seul fichier qui choisit l'implémentation à partir de la configuration. Passer à une base managée ne modifie que cette couche et sa configuration (critère d'acceptation de `INTENT.md`).
 - Chaque fichier commence par `import "server-only"`. Les accès (chemin de la base, URL, jeton) viennent de variables d'environnement documentées dans `.env.example`, jamais du code. Elles se lisent par `@/config` (`readDatabaseConfig`), jamais par `process.env`.
 - Elle n'importe ni le service ni la présentation.
+- Une migration livrée ne se modifie pas : on en ajoute une à `MIGRATIONS`, dans `src/data/database.ts` (D-24).
 - Elle ne fait pas confiance non plus à ce qu'elle reçoit, même du service : avant d'écrire, un dépôt vérifie que les données ont la forme attendue par la base (types, champs obligatoires non vides), n'écrit que les champs connus, et lève une erreur sans rien écrire sinon. C'est un contrôle d'intégrité, pas une règle métier (D-22).
 
 ## Comment vérifier

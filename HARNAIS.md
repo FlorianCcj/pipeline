@@ -27,6 +27,7 @@ Chaque règle s'applique aux chemins indiqués dans son en-tête (`paths`).
 |---|---|
 | `.claude/skills/lot/SKILL.md` | Traiter un lot de `lots.md` : plan validé, TDD, preuves, PR. |
 | `.claude/skills/backlog/SKILL.md` | Gérer le backlog dans les issues GitHub avec `gh`. |
+| `.claude/skills/git-conventional/SKILL.md` | Écrire les messages de commit au format Conventional Commits, en anglais. |
 | `.claude/skills/decision-context/SKILL.md` | Lire et écrire les décisions d'architecture (ADR) dans `docs/decisions/`. |
 
 ### Agents
@@ -36,6 +37,27 @@ Chaque règle s'applique aux chemins indiqués dans son en-tête (`paths`).
 | `.claude/agents/backlog.md` | Découpe une demande en vrac en issues GitHub, avec le skill `backlog`. |
 | `.claude/agents/revue.md` | Relit le diff de la PR d'un lot, en lecture seule. |
 | `.claude/agents/securite.md` | Contrôle la sécurité du dépôt, en lecture seule. |
+| `.claude/agents/meteorologue.md` | Donne la météo actuelle d'une ville avec Open-Meteo. |
+
+### Serveurs MCP
+
+| Fichier | Rôle |
+|---|---|
+| `.mcp.json` | Serveur `playwright` (`@playwright/mcp`) : piloter un navigateur. |
+
+### Réglages et hooks
+
+| Fichier | Rôle |
+|---|---|
+| `.claude/settings.json` | Réglages partagés de Claude Code : `git push` demande confirmation, `rm -rf` et la lecture des `.env` sont refusés, branchement des hooks, son en fin de tour (macOS), worktrees créés depuis le commit courant (`worktree.baseRef: head`). |
+| `.claude/hooks/lint-apres-modif.sh` | Lance ESLint sur chaque fichier modifié par l'agent, et lui renvoie les erreurs. |
+| `.claude/hooks/tests-apres-modif.sh` | Lance les tests Vitest liés au fichier modifié, et renvoie les échecs. |
+
+### Worktrees
+
+| Fichier | Rôle |
+|---|---|
+| `.worktreeinclude` | Fichiers ignorés par git copiés dans chaque nouveau worktree (`.env`, `.env.local`). |
 
 ### Specs lues par les agents
 
@@ -60,6 +82,7 @@ Ces fichiers restent sur le poste de chacun. Aucun n'est nécessaire pour travai
 | Motif | Exemples |
 |---|---|
 | `*.local.md` | `CLAUDE.local.md`, `AGENTS.local.md` : instructions personnelles |
+| `.claude/worktrees/` | Worktrees créés par Claude Code, un par agent |
 | `*.local.json` | `.claude/settings.local.json` : réglages et permissions personnels de Claude Code |
 
 Pour savoir quels fichiers sont ignorés sur ton poste :

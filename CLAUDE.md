@@ -12,7 +12,7 @@ Architecture en 3 couches. Lot 1 livré : ajout et liste des prospects (`/prospe
 
 Le découpage en lots validé, avec ses critères d'acceptation et sa table de décisions (D-xx), est dans `lots.md`. Les lots se livrent dans l'ordre.
 
-Les décisions techniques et de process (D-14 et suivantes) sont dans `DECISIONS.md`.
+Les décisions techniques et de process (D-14 et suivantes) sont dans `DECISIONS.md`. Les décisions d'architecture prises depuis (ADR) sont dans `docs/decisions/` : lis-les avant de proposer un choix d'architecture (skill `decision-context`).
 
 La liste des fichiers du harnais (instructions, règles, skills, agents, contrôles) est dans `HARNAIS.md` : mets-la à jour quand tu en ajoutes ou en retires un.
 
@@ -29,6 +29,12 @@ Résumé de `INTENT.md` :
 
 - Les tâches vivent à deux endroits : les issues GitHub (label `lot`, skill `backlog`) et `lots.md`. À chaque modification, mets à jour les deux : coche les critères d'acceptation remplis, et reporte tout changement de parcours, de critère ou de décision (D-xx) dans l'issue comme dans `lots.md`.
 - Ne supprime jamais `lots.md` du repo.
+
+## Façon de travailler
+
+- Messages de commit au format du skill `git-conventional`.
+- Ne commite et ne pousse jamais sans que je le demande.
+- Après chaque fichier modifié avec Edit ou Write, deux hooks lancent ESLint sur ce fichier et les tests qui en dépendent, et te renvoient les échecs (`.claude/hooks/`). Un fichier modifié par le shell n'y passe pas : lance `pnpm lint` et `pnpm test` toi-même.
 
 ## Commandes
 

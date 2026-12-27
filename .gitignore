@@ -48,3 +48,6 @@ next-env.d.ts
 # personal notes, local instructions and local settings
 *.local.md
 *.local.json
+
+# Claude Code worktrees
+.claude/worktrees/

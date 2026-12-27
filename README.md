@@ -8,7 +8,7 @@ Suivi de prospects pour une seule personne :
 
 Les prochains contacts sont publiés dans un flux iCal, auquel Google Agenda et Outlook s'abonnent. L'accès est protégé par un mot de passe unique, à changer tous les 90 jours.
 
-Ce que l'app doit faire est décrit dans [`INTENT.md`](INTENT.md). Le découpage en lots, avec leurs critères d'acceptation, est dans [`lots.md`](lots.md). Les décisions techniques sont dans [`DECISIONS.md`](DECISIONS.md).
+Ce que l'app doit faire est décrit dans [`INTENT.md`](INTENT.md). Le découpage en lots, avec leurs critères d'acceptation, est dans [`lots.md`](lots.md). Les décisions techniques sont dans [`DECISIONS.md`](DECISIONS.md), et les décisions d'architecture (ADR) dans [`docs/decisions/`](docs/decisions).
 
 ## Démarrer
 
@@ -40,6 +40,7 @@ L'app répond sur http://localhost:3000. En SQLite, la base est le fichier `pipe
 | `pnpm start` | sert le build |
 | `pnpm lint` | ESLint, dont les règles de couches |
 | `pnpm test` | tests unitaires et d'intégration (Vitest) |
+| `pnpm db:migrate` | applique le schéma à la base choisie par `DATABASE_PROVIDER` (voir « Déploiement ») |
 
 La CI (`.github/workflows/ci.yml`) lance le lint, les tests et le build sur chaque pull request.
 
