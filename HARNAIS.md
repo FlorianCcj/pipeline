@@ -37,6 +37,12 @@ Chaque règle s'applique aux chemins indiqués dans son en-tête (`paths`).
 | `.claude/agents/revue.md` | Relit le diff de la PR d'un lot, en lecture seule. |
 | `.claude/agents/securite.md` | Contrôle la sécurité du dépôt, en lecture seule. |
 
+### Serveurs MCP
+
+| Fichier | Rôle |
+|---|---|
+| `.mcp.json` | Serveur `playwright` (`@playwright/mcp`) : piloter un navigateur. |
+
 ### Specs lues par les agents
 
 | Fichier | Rôle |
