@@ -27,6 +27,7 @@ Chaque règle s'applique aux chemins indiqués dans son en-tête (`paths`).
 |---|---|
 | `.claude/skills/lot/SKILL.md` | Traiter un lot de `lots.md` : plan validé, TDD, preuves, PR. |
 | `.claude/skills/backlog/SKILL.md` | Gérer le backlog dans les issues GitHub avec `gh`. |
+| `.claude/skills/git-conventional/SKILL.md` | Écrire les messages de commit au format Conventional Commits, en anglais. |
 | `.claude/skills/decision-context/SKILL.md` | Lire et écrire les décisions d'architecture (ADR) dans `docs/decisions/`. |
 
 ### Agents
@@ -44,11 +45,18 @@ Chaque règle s'applique aux chemins indiqués dans son en-tête (`paths`).
 |---|---|
 | `.mcp.json` | Serveur `playwright` (`@playwright/mcp`) : piloter un navigateur. |
 
+### Réglages et hooks
+
+| Fichier | Rôle |
+|---|---|
+| `.claude/settings.json` | Réglages partagés de Claude Code : `git push` demande confirmation, `rm -rf` et la lecture des `.env` sont refusés, branchement des hooks, son en fin de tour (macOS), worktrees créés depuis le commit courant (`worktree.baseRef: head`). |
+| `.claude/hooks/lint-apres-modif.sh` | Lance ESLint sur chaque fichier modifié par l'agent, et lui renvoie les erreurs. |
+| `.claude/hooks/tests-apres-modif.sh` | Lance les tests Vitest liés au fichier modifié, et renvoie les échecs. |
+
 ### Worktrees
 
 | Fichier | Rôle |
 |---|---|
-| `.claude/settings.json` | Réglages partagés de Claude Code : un nouveau worktree part du commit courant (`worktree.baseRef: head`). |
 | `.worktreeinclude` | Fichiers ignorés par git copiés dans chaque nouveau worktree (`.env`, `.env.local`). |
 
 ### Specs lues par les agents
